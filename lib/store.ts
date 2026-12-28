@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { seeds, newSchedule, schedule, validateConcept, type Concept, type Schedule, type Rating, type Item } from "./learning";
+import { seeds, newSchedule, schedule, validateConcept, type Rating, type Item } from "./learning";
 export type Review={id:string;cardId:string;rating:Rating;at:number};
 type RecordRow={card_id:string;concept:string;schedule:string};
 export function identity(req:Request):string|null { return req.headers.get("oai-authenticated-user-id")||null }
