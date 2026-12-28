@@ -15,6 +15,13 @@
       "when": 1798442893171,
       "tag": "0001_private_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798449173545,
+      "tag": "0002_owner_password",
+      "breakpoints": true
     }
   ]
 }

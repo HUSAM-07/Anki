@@ -6,7 +6,9 @@ The standalone Worker `anki-first-principles` serves one private library. Its D1
 
 ## Sign in and study
 
-Use the browser key from the installation machine. Save it in your password manager. Each sign-in issues a separate Secure, HttpOnly, host-only session cookie valid for 30 days. Sign out from the sidebar to revoke that session. Reopen or reload the library on another device to see saved reviews.
+To [set a password](https://anki.ihusam.tech/password), paste your sign-in key into the first field, then enter and confirm a passphrase of 15–128 characters. Spaces are allowed. Saving opens your library and signs out other browsers. Later you can change the password using either your current password or the original sign-in key. Keep the key in your password manager for recovery.
+
+The password and sign-in key both open the same private library. D1 stores a salted scrypt verifier. Each sign-in issues a separate Secure, HttpOnly, host-only session cookie valid for 30 days. Sign out from the sidebar to revoke that session. Reopen or reload the library on another device to see saved reviews.
 
 **New concept** accepts manual cards and JSON imports. With **Generate**, Cloudflare Workers AI receives the topic you type and returns an editable draft. Check its reasoning and solution before selecting **Add concept**. Generation is limited to five requests per minute per Cloudflare location and uses the account's [Workers AI allowance](https://developers.cloudflare.com/workers-ai/platform/pricing/).
 
@@ -39,6 +41,6 @@ node scripts/create-keys.mjs
 npm run deploy -- --secrets-file work/secrets.json
 ```
 
-The script writes the sign-in key to `work/anki-key.txt`, the MCP token to `work/anki-mcp.txt` and only their SHA-256 digests to `work/secrets.json`. All three files are ignored by Git. Keep the random keys private. The script refuses to overwrite existing files. To rotate both, secure the old files outside the checkout, provision again and revoke outstanding sessions by clearing only the sessions table in D1.
+The script writes the sign-in key to `work/anki-key.txt`, the MCP token to `work/anki-mcp.txt` and only their SHA-256 digests to `work/secrets.json`. All three files are ignored by Git. Keep the random keys private. The script refuses to overwrite existing files. To rotate both, secure the old files outside the checkout, provision again and set a fresh password using the new key to revoke all prior sessions. Rotating the keys alone leaves the existing password valid.
 
 **Progress → Export backup** downloads the visible library with up to 10,000 reviews. JSON card import creates new cards with fresh schedules. Use [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) or a private D1 export for a full recovery, and revoke restored sessions. A Worker rollback changes code independently of the database.

@@ -17,3 +17,5 @@ main{min-width:0}.topbar{height:74px;border-bottom:1px solid var(--line);display
 .ai-draft input{flex:1 1 200px;min-width:0;background:white}
 .ai-draft small{display:block;font-size:12px;color:#516450;margin-top:8px}
 .concept-fields{padding:0;margin:0;border:0;min-width:0}
+.sidebar-footer .password-link{display:inline-block;font-size:12px;font-weight:550;color:var(--green);margin-top:4px;text-underline-offset:3px}
+.sidebar-footer .password-link:hover{text-decoration:underline}
