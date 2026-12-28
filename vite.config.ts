@@ -6,24 +6,24 @@ import { configureToolEnvironment } from "./scripts/tool-environment.mjs";
 import { sites } from "./scripts/vite/sites-vite-plugin";
 import { connectorPreview } from "./scripts/vite/connector-preview-plugin.mjs";
 
-const SITE_CREATOR_PLACEHOLDER_DATABASE_ID =
-  "00000000-0000-4000-8000-000000000000";
-
 const { d1, r2 } = hostingConfig;
 
 // macOS Seatbelt blocks FSEvents, so Codex previews need polling for HMR.
 const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === "seatbelt";
 const managedLinux = readExecutionProfile() === "managed-linux";
 
-const localBindingConfig = {
+const bindingConfig = {
+  name: "anki-first-principles",
   main: "./worker/index.ts",
+  compatibility_date: "2026-05-15",
   compatibility_flags: ["nodejs_compat"],
   d1_databases: d1
     ? [
         {
           binding: d1,
-          database_name: "site-creator-d1",
-          database_id: SITE_CREATOR_PLACEHOLDER_DATABASE_ID,
+          database_name: "anki-first-principles",
+          database_id: "9647f769-50af-4723-a674-a16bd8ea8c9c",
+          migrations_dir: "../../drizzle",
         },
       ]
     : [],
@@ -60,7 +60,7 @@ export default defineConfig(async ({ command }) => {
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
         inspectorPort: false,
         config: {
-          ...localBindingConfig,
+          ...bindingConfig,
           ...(command === "serve"
             ? {
                 services: [
@@ -71,7 +71,22 @@ export default defineConfig(async ({ command }) => {
                   },
                 ],
               }
-            : {}),
+            : {
+                workers_dev: false,
+                preview_urls: false,
+                routes: [{ pattern: "anki.ihusam.tech", custom_domain: true }],
+                ai: { binding: "AI" },
+                secrets: { required: ["LOGIN_HASH", "MCP_HASH"] },
+                ratelimits: [
+                  { name: "LOGIN_LIMIT", namespace_id: "1514704496", simple: { limit: 8, period: 60 as const } },
+                  { name: "AI_LIMIT", namespace_id: "1514704497", simple: { limit: 5, period: 60 as const } },
+                ],
+                observability: {
+                  enabled: true,
+                  logs: { enabled: true, invocation_logs: false },
+                  traces: { enabled: true, head_sampling_rate: 0.01 },
+                },
+              }),
         },
         ...(command === "serve"
           ? {
