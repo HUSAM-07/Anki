@@ -41,26 +41,15 @@ async function matchesPassword(password: string, verifier: string) {
 }
 
 function authPage(setup: boolean, status = 200, message = "") {
-  const title = setup ? "Set your password" : "Welcome back";
   return new Response(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${setup ? title : "Sign in"} · Anki</title><link rel="icon" href="/favicon.svg">
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f7f8f6;color:#233e2d;display:grid;place-items:center;min-height:100svh;font:16px/1.5 system-ui,sans-serif}
-main{width:min(410px,92vw);background:white;border:1px solid #e3e7e1;border-radius:20px;padding:clamp(24px,6vw,40px)}
-header{display:flex;align-items:center;gap:10px;line-height:1.1;font-size:24px;font-weight:750;letter-spacing:-1px}
-svg{width:44px;border-radius:12px;padding:10px;background:#233e2d;fill:#d1f291}small{display:block;color:#607165;font-size:10px;letter-spacing:1.6px;margin-top:4px}
-h1{font-size:26px;letter-spacing:-.8px;margin:36px 0 6px}p{color:#59695d;margin:0 0 24px;font-size:15px}
-label{font-size:14px;font-weight:600}input,button{font:inherit;border-radius:9px;padding:12px;width:100%;border:1px solid #ccd6ca;margin:6px 0 12px}
-button{background:#365a40;color:white;font-weight:600;cursor:pointer;border:0;margin-bottom:0}button:hover{background:#233e2d}
-[role=alert]{color:#963d27;margin-bottom:8px}
-a{display:block;text-align:center;color:#365a40;margin-top:18px;font-size:14px;font-weight:600}
-.hint{font-size:13px;line-height:1.4;margin:0 0 14px}
-input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #6e926e;outline-offset:2px}
-</style></head>
-<body><main><header><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 18 16 1l12 17H4zm4 5h16l-8 8-8-8z"/></svg>
-<div>anki.<small>FIRST PRINCIPLES</small></div></header>
-<h1>${title}</h1><p>${setup ? "Use your sign-in key the first time. Keep it as a backup if you forget your password." : "Open your library and sync reviews across devices."}</p>
+<title>${setup ? "Set your password" : "Sign in"} · Anki</title><link rel="icon" href="/favicon.svg">
+<link rel="preload" href="/type/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/paper.css"></head>
+<body class="auth"><main>
+<header class="brand"><span aria-hidden="true" class="book-mark"></span>Anki</header>
+<h1>${setup ? 'Set your <span class="underlined">password</span>' : 'Welcome <span class="underlined">back.</span>'}</h1>
+<p>${setup ? "Use your sign-in key the first time. Keep it as a backup if you forget your password." : "Sign in to pick up where you left off."}</p>
 <form method="post" action="${setup ? "/password" : "/login"}">
 <label for="key">${setup ? "Current password or sign-in key" : "Password or sign-in key"}</label>
 <input type="password" name="key" id="key" required autocomplete="current-password" maxlength="256" autofocus>
@@ -70,11 +59,11 @@ ${setup ? `<label for="password">New password</label>
 <label for="confirm">Confirm new password</label>
 <input type="password" name="confirm" id="confirm" required autocomplete="new-password" minlength="15" maxlength="256">
 <p class="hint">Saving signs you in here and signs out other browsers.</p>` : ""}
-${message ? '<p role="alert">'+message+'</p>' : ''}<button>${setup ? "Save password and sign in" : "Sign in"}</button></form>
+${message ? '<p role="alert">'+message+'</p>' : ''}<button class="primary">${setup ? "Save password and sign in" : "Sign in"}</button></form>
 <a href="${setup ? "/" : "/password"}">${setup ? "Back to Anki" : "Set or reset password"}</a>
 </main></body></html>`, {
     status, headers: { ...noStore, "Content-Type": "text/html; charset=utf-8",
-      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+      "Content-Security-Policy": "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
     },
   });
 }
