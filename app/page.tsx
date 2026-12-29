@@ -25,7 +25,11 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { SubjectDrawing } from "./doodles";
 import {
   domains,
-  seeds,
+  paths,
+  stepById,
+  stages,
+  mergeLibrary,
+  sessionCards,
   newSchedule,
   queue,
   schedule,
@@ -39,7 +43,7 @@ type Review = { id: string; cardId: string; rating: Rating; at: number };
 type Data = { items: Item[]; history: Review[] };
 type View = "today" | "library" | "progress" | "mission" | "review" | "detail";
 const storage = "ihusam-anki-v1";
-const starter: Data = { items: seeds.map((c) => ({ ...c, schedule: newSchedule() })), history: [] };
+const starter: Data = { items: mergeLibrary([]), history: [] };
 const NAV = [
   { id: "today", name: "Today" },
   { id: "library", name: "Library" },
@@ -222,6 +226,7 @@ function App() {
     [filter, setFilter] = useState("All concepts"),
     [query, setQuery] = useState(""),
     [selected, setSelected] = useState<string | null>(null),
+    [reading, setReading] = useState(false),
     [revealed, setRevealed] = useState(false),
     [busy, setBusy] = useState(false),
     [addOpen, setAddOpen] = useState(false),
@@ -273,7 +278,8 @@ function App() {
           if (alive) {
             if (saved)
               try {
-                setData(JSON.parse(saved));
+                const local = JSON.parse(saved) as Data;
+                setData({ ...local, items: mergeLibrary(local.items) });
               } catch {}
             setMode("local");
           }
@@ -313,12 +319,19 @@ function App() {
   ).length;
   const allDue = queue(items, now);
   const reviewDue = allDue.filter((c) => c.schedule.reps > 0);
-  const newDue = allDue.filter((c) => c.schedule.reps === 0);
-  const available = [
-    ...allDue.filter((c) => c.schedule.marked || c.schedule.reps > 0),
-    ...newDue.filter((c) => !c.schedule.marked).slice(0, Math.max(0, 10 - newDone)),
-  ];
+  const available = sessionCards(allDue, newDone);
+  const subjectQueue = sessionCards(allDue, newDone, domain);
+  const path = paths.find((p) => p.domain === domain);
+  const lessons = items.filter((c) => c.domain === domain && stepById.has(c.id));
+  const studied = lessons.filter((c) => c.schedule.reps > 0).length;
+  const showPath = path && !query && filter === "All concepts";
   const current = items.find((c) => c.id === selected);
+  const step = current && stepById.get(current.id);
+  const nextLesson =
+    step && current
+      ? items.find((c) => c.domain === current.domain && stepById.get(c.id) === step + 1)
+      : undefined;
+  const returnView = sessionScope === "All subjects" ? "today" : "library";
   const known = items.filter((c) => c.schedule.reps > 0).length;
   const marked = items.filter((c) => c.schedule.marked).length;
   const dateText = new Date(now).toLocaleDateString("en-GB", {
@@ -344,7 +357,7 @@ function App() {
   );
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [view, selected]);
+  }, [view, selected, reading]);
   const setNav = (v: View) => {
     setView(v);
     setRevealed(false);
@@ -362,7 +375,9 @@ function App() {
     setNav("detail");
   }
   function start(d = "All subjects", id?: string) {
-    const candidates = available.filter((c) => d === "All subjects" || c.domain === d);
+    const candidates = sessionCards(allDue, newDone, d);
+    setReading(!id && candidates[0]?.schedule.reps === 0);
+    if (d !== "All subjects") setDomain(d);
     setSessionScope(d);
     setSessionCount(0);
     setSessionTotal(id ? 1 : candidates.length);
@@ -385,6 +400,7 @@ function App() {
     const nextDue =
       q.find((c) => c.schedule.reps > 0 || c.schedule.marked) ||
       q.find((c) => !c.schedule.reps && sessionCount + 1 < sessionTotal);
+    setReading(nextDue?.schedule.reps === 0);
     setSelected(nextDue?.id || null);
     setRevealed(false);
     setNote("");
@@ -475,9 +491,15 @@ function App() {
       !current
     )
       return;
-    if (e.code === "Space" && !(e.target instanceof HTMLButtonElement)) {
+    if (
+      e.code === "Space" &&
+      !revealed &&
+      !e.repeat &&
+      !(e.target as HTMLElement)?.closest("button,summary,a")
+    ) {
       e.preventDefault();
-      setRevealed(true);
+      if (reading) setReading(false);
+      else setRevealed(true);
     } else if (revealed && ["1", "2", "3", "4"].includes(e.key)) {
       e.preventDefault();
       rate(RATING[Number(e.key) - 1].id);
@@ -668,7 +690,7 @@ function App() {
                       <span className="underlined">
                         {available.length} {available.length === 1 ? "card" : "cards"}
                       </span>{" "}
-                      to&nbsp;review.
+                      to&nbsp;{reviewDue.length ? "review" : "study"}.
                     </>
                   ) : (
                     "You’re all caught up."
@@ -680,7 +702,12 @@ function App() {
                     disabled={mode === "loading" || mode === "error"}
                     onClick={() => (available.length ? start() : navigateDomain("All subjects"))}
                   >
-                    {available.length ? "Start review" : "Explore library"} <ArrowRight size={22} />
+                    {available.length
+                      ? reviewDue.length
+                        ? "Start review"
+                        : "Start learning"
+                      : "Explore library"}{" "}
+                    <ArrowRight size={22} />
                   </button>
                   {(mode === "local" || mode === "cloud") && (
                     <span>
@@ -713,7 +740,7 @@ function App() {
             <>
               <div className="page-heading">
                 <div>
-                  <h1>Library</h1>
+                  <h1>{path ? path.domain : "Library"}</h1>
                 </div>
                 <button
                   className="secondary"
@@ -762,19 +789,75 @@ function App() {
                   </select>
                 </label>
               </div>
-              <div className="library-summary">
-                <span>
-                  {visible.length} {visible.length === 1 ? "concept" : "concepts"}{" "}
-                  {domain !== "All subjects" ? "in " + domain : "across your subjects"}
-                </span>
-                <button
-                  className="text-button"
-                  onClick={() => start(domain)}
-                  disabled={!available.some((c) => domain === "All subjects" || c.domain === domain)}
-                >
-                  Review due <ChevronRight size={15} />
-                </button>
-              </div>
+              {showPath && path && (
+                <section className="course" aria-label="Learning path">
+                  <div className="course-summary">
+                    <div>
+                      <p className="eyebrow">
+                        {studied} of {lessons.length} lessons reviewed
+                      </p>
+                      <h2>
+                        {subjectQueue.length
+                          ? subjectQueue[0].title
+                          : studied < lessons.length
+                            ? "Today’s new cards are done."
+                            : "You’re up to date."}
+                      </h2>
+                    </div>
+                    {subjectQueue.length > 0 && (
+                      <button
+                        className="primary"
+                        disabled={mode === "loading" || mode === "error"}
+                        onClick={() => start(domain)}
+                      >
+                        {subjectQueue[0].schedule.reps
+                          ? "Review due"
+                          : studied
+                            ? "Continue learning"
+                            : "Start learning"}
+                        <ArrowRight size={18} />
+                      </button>
+                    )}
+                  </div>
+                  <details key={domain}>
+                    <summary>Course outline · {path.modules.length} modules</summary>
+                    <ol>
+                      {path.modules.map((m, i) => (
+                        <li key={m.name}>
+                          <button
+                            onClick={() => document.getElementById("unit-" + m.cards[0].id)?.scrollIntoView()}
+                          >
+                            <span>
+                              {i + 1}. {m.name}
+                            </span>
+                            <small>{stages[m.level - 1]}</small>
+                          </button>
+                          <p>{m.goal}</p>
+                        </li>
+                      ))}
+                    </ol>
+                    <a className="text-button" href={path.reading.url} target="_blank" rel="noreferrer">
+                      {path.reading.title} <ArrowUpRight size={15} />
+                    </a>
+                  </details>
+                </section>
+              )}
+              {!showPath && (
+                <div className="library-summary">
+                  <span>
+                    {visible.length} {visible.length === 1 ? "concept" : "concepts"}{" "}
+                    {domain !== "All subjects" ? "in " + domain : "across your subjects"}
+                  </span>
+                  <button
+                    className="text-button"
+                    onClick={() => start(domain)}
+                    disabled={!subjectQueue.length || mode === "loading" || mode === "error"}
+                  >
+                    {domain === "All subjects" ? "Study all subjects" : "Study subject"}{" "}
+                    <ChevronRight size={15} />
+                  </button>
+                </div>
+              )}
               {visible.length === 0 ? (
                 <div className="empty">
                   <Search size={28} />
@@ -784,14 +867,22 @@ function App() {
               ) : (
                 Array.from(new Set(visible.map((c) => c.domain + "|" + c.module))).map((k) => {
                   const list = visible.filter((c) => c.domain + "|" + c.module === k);
+                  const course = paths.find((p) => p.domain === list[0].domain);
+                  const unit = course?.modules.findIndex((m) => m.name === list[0].module) ?? -1;
                   return (
-                    <section key={k} className="module">
+                    <section key={k} id={"unit-" + list[0].id} className="module">
                       <div className="module-heading">
                         <SubjectDrawing name={list[0].domain} />
                         <div>
                           <h2>{list[0].module}</h2>
                           <span>
-                            {list[0].domain} · {list.length} {list.length === 1 ? "concept" : "concepts"}
+                            {unit >= 0 && (
+                              <>
+                                Module {unit + 1} · {stages[list[0].level - 1]} ·{" "}
+                              </>
+                            )}
+                            {domain === "All subjects" && <>{list[0].domain} · </>}
+                            {list.length} {list.length === 1 ? "concept" : "concepts"}
                           </span>
                         </div>
                       </div>
@@ -803,7 +894,7 @@ function App() {
                               <small>{c.question}</small>
                             </div>
                             <span className="level-tag">
-                              {c.level === 1 ? "Foundation" : c.level === 2 ? "Intermediate" : "Advanced"}
+                              {stepById.has(c.id) ? "Lesson " + stepById.get(c.id) : stages[c.level - 1]}
                             </span>
                             <span className={"due-tag " + (c.schedule.due <= now ? "due" : "")}>
                               {dateLabel(c.schedule.due)}
@@ -840,6 +931,7 @@ function App() {
                 <div>
                   <div className="eyebrow">
                     {current.domain} / {current.module}
+                    {step && " · Lesson " + step}
                   </div>
                   <h1>{current.title}</h1>
                   <p>{current.question}</p>
@@ -860,6 +952,11 @@ function App() {
               <div className="detail-grid">
                 <section className="detail-card">
                   <Lesson key={current.id} item={current} />
+                  {nextLesson && (
+                    <button className="text-button next-lesson" onClick={() => openConcept(nextLesson)}>
+                      Next lesson · {nextLesson.title} <ArrowRight size={17} />
+                    </button>
+                  )}
                 </section>
                 <aside className="detail-side">
                   <h3>Review details</h3>
@@ -904,7 +1001,7 @@ function App() {
           {view === "review" && (
             <>
               <div className="review-top">
-                <button className="back" onClick={() => setNav("today")}>
+                <button className="back" onClick={() => setNav(returnView)}>
                   <ChevronLeft size={17} /> End session
                 </button>
                 <span aria-live="polite">
@@ -933,8 +1030,34 @@ function App() {
                     </button>
                   </div>
                   <div className="question">
+                    {step && (
+                      <p className="lesson-step">
+                        Lesson {step} · {stages[current.level - 1]}
+                      </p>
+                    )}
                     <h1>{current.question}</h1>
-                    {!revealed && (
+                    {reading && (
+                      <div className="first-read">
+                        <Lesson item={current} key={current.id} exercise={false} />
+                        {current.prerequisites?.map((id) => {
+                          const prep = items.find((c) => c.id === id);
+                          return (
+                            prep &&
+                            !prep.schedule.reps && (
+                              <details key={id} className="background-reading">
+                                <summary>Background · {prep.title}</summary>
+                                <p>{prep.answer}</p>
+                                <p>{prep.example}</p>
+                              </details>
+                            )
+                          );
+                        })}
+                        <button className="primary" onClick={() => setReading(false)}>
+                          Try from memory <ArrowRight size={18} />
+                        </button>
+                      </div>
+                    )}
+                    {!reading && !revealed && (
                       <>
                         <textarea
                           aria-label="Your recall notes (optional)"
@@ -990,11 +1113,11 @@ function App() {
                     You reviewed {sessionCount} {sessionCount === 1 ? "concept" : "concepts"}. The next
                     reviews are scheduled automatically.
                   </p>
-                  <button className="primary" onClick={() => setNav("today")}>
-                    Back to today
+                  <button className="primary" onClick={() => setNav(returnView)}>
+                    {sessionScope === "All subjects" ? "Back to today" : "Back to library"}
                   </button>
-                  {available.length > 0 && (
-                    <button className="text-button" onClick={() => start()}>
+                  {sessionCards(allDue, newDone, sessionScope).length > 0 && (
+                    <button className="text-button" onClick={() => start(sessionScope)}>
                       Start another session
                     </button>
                   )}

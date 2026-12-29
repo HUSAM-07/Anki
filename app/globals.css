@@ -1038,3 +1038,91 @@ kbd {
     font-size: 24px;
   }
 }
+
+/* Study paths and first encounters */
+.course {
+  margin: 34px 0 38px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+.course-summary,
+.course li button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.course-summary .eyebrow {
+  margin: 0 0 6px;
+}
+.course-summary .primary {
+  flex: none;
+  font-size: 21px;
+}
+.course details,
+.background-reading {
+  margin-top: 18px;
+}
+.course summary,
+.background-reading summary {
+  color: var(--purple);
+  cursor: pointer;
+  width: fit-content;
+  padding: 7px 0;
+}
+.course ol {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.course li {
+  padding: 12px 0;
+}
+.course li button {
+  text-align: left;
+  width: 100%;
+}
+.course li button:hover span {
+  color: var(--purple);
+}
+.course li span {
+  font: 440 21px/1.25 var(--serif);
+}
+.course li small,
+.course li p {
+  color: var(--muted);
+  font-size: 14px;
+}
+.course li p,
+.background-reading p {
+  margin-top: 6px;
+}
+.module {
+  scroll-margin-top: 24px;
+}
+.next-lesson {
+  margin-top: 26px;
+  text-align: left;
+}
+.lesson-step {
+  color: var(--purple);
+  font-size: 15px;
+  margin: 20px 0 -12px;
+}
+.first-read .primary {
+  margin-top: 28px;
+}
+@media (max-width: 740px) {
+  .course-summary {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .course-summary .primary {
+    font-size: 19px;
+  }
+  .course li button {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+}

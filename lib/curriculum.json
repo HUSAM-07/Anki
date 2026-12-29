@@ -1,0 +1,2974 @@
+[
+  {
+    "domain": "AI & ML",
+    "modules": [
+      {
+        "name": "From observations to models",
+        "level": 1,
+        "goal": "Turn a real question into a prediction task.",
+        "cards": [
+          {
+            "id": "observation",
+            "title": "What counts as data?",
+            "question": "What is one observation in a dataset?",
+            "answer": "One observation records facts about a single case.",
+            "explanation": "To compare cases, first decide what one row describes. Record the same kinds of measurements for each row and keep the units consistent.",
+            "example": "A bus log has one row per trip, with distance in kilometres and duration in minutes.",
+            "exercise": "Two buses each make three trips. How many rows do you need to predict trip duration? What should one row describe?",
+            "solution": "Use 2 × 3 = 6 rows. One row describes one trip. A row per bus would hide variation between trips."
+          },
+          {
+            "id": "model",
+            "title": "What is a model?",
+            "question": "What is a model, and why can it be useful even when imperfect?",
+            "answer": "A model is a simplified representation of a system that maps inputs to predictions or decisions.",
+            "explanation": "Reality contains more details than we can represent. A model preserves relationships relevant to an objective and discards the rest. Its usefulness depends on whether those simplifications hold in the intended setting.",
+            "example": "A model of house prices might use area and location, ignoring the color of the walls.",
+            "exercise": "Describe a model for predicting commute time. Name two inputs, one output, and one assumption.",
+            "solution": "Inputs: distance and congestion; output: minutes; assumption: typical traffic behavior.",
+            "diagram": "model",
+            "prerequisites": [
+              "observation"
+            ]
+          },
+          {
+            "id": "feature",
+            "title": "Features and labels",
+            "question": "What is the difference between a feature and a label?",
+            "answer": "Features are information available to the model as input. Labels are target outputs used for supervised training.",
+            "explanation": "A supervised example is a pair (x, y). We want to approximate an unknown relationship from x to y. Avoid features that contain information unavailable at inference time.",
+            "example": "For tomorrow's electricity demand, today's weather forecast is a feature; tomorrow's observed demand is the label.",
+            "exercise": "Identify a leakage feature in a loan-default model.",
+            "solution": "Whether the loan was later sent to collections reveals the future outcome and leaks information.",
+            "prerequisites": [
+              "model"
+            ]
+          },
+          {
+            "id": "learning",
+            "title": "What does learning mean?",
+            "question": "What separates machine learning from manually programmed rules?",
+            "answer": "A learner adjusts parameters using data and a training objective, rather than having every decision rule written explicitly.",
+            "explanation": "Choose a family of functions, define how errors are measured, then find parameters that reduce those errors on examples. The goal is behavior that also works on new data.",
+            "example": "Instead of coding a temperature threshold by hand, fit a classifier to labeled sensor readings.",
+            "exercise": "Describe the model, parameters, data, and objective for spam classification.",
+            "solution": "Model maps email features to spam probability; parameters are learned weights; data is labeled emails; objective penalizes misclassification.",
+            "diagram": "training",
+            "prerequisites": [
+              "model"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Training a model",
+        "level": 1,
+        "goal": "Explain how examples change a model and how to test it.",
+        "cards": [
+          {
+            "id": "supervised",
+            "title": "Types of learning",
+            "question": "Distinguish supervised, unsupervised and reinforcement learning.",
+            "answer": "Supervised learning uses target labels; unsupervised learning looks for structure without specified labels; reinforcement learning optimizes actions using feedback over time.",
+            "explanation": "Ask where the feedback comes from. A known correct output guides supervised learning. Unsupervised learning looks for patterns among examples. Reinforcement learning connects actions to rewards that can arrive later.",
+            "example": "Predict a journey time from past trips, group similar journeys by their routes, or let an agent choose a route and score the result.",
+            "exercise": "Which approach fits grouping similar bus trips without labels, predicting journey times from labelled trips and learning a route from rewards?",
+            "solution": "Grouping uses unsupervised learning. Predicting from known times is supervised. Learning actions from rewards is reinforcement learning.",
+            "prerequisites": [
+              "learning"
+            ]
+          },
+          {
+            "id": "loss",
+            "title": "Loss functions",
+            "question": "Why does a learning algorithm need a loss function?",
+            "answer": "A loss measures how far a prediction is from its target according to a chosen criterion.",
+            "explanation": "Compare the prediction with what happened. For a number, subtract the target, square the difference and average across examples. This mean squared error makes larger misses count more heavily.",
+            "example": "If the true price is 100 and prediction is 90, squared error is 100.",
+            "exercise": "Compute the mean squared error for targets [2, 4] and predictions [3, 2].",
+            "solution": "The errors are 1 and −2. Their squares are 1 and 4. The mean is (1 + 4)/2 = 2.5.",
+            "prerequisites": [
+              "learning",
+              "mean",
+              "powers"
+            ]
+          },
+          {
+            "id": "training",
+            "title": "Training versus inference",
+            "question": "How are training and inference fundamentally different?",
+            "answer": "Training changes model parameters using an objective and examples; inference uses fixed parameters to generate outputs.",
+            "explanation": "A parameter update needs feedback about error. Inference applies the learned mapping; feedback may arrive later and be used for subsequent training, but it does not automatically change model weights.",
+            "example": "An email spam model is trained offline, then used to score incoming emails.",
+            "exercise": "Write pseudocode for training and inference separately.",
+            "solution": "Train: predict → loss → update weights repeatedly. Infer: load weights → predict.",
+            "diagram": "training",
+            "prerequisites": [
+              "learning",
+              "loss"
+            ]
+          },
+          {
+            "id": "generalization",
+            "title": "Generalization",
+            "question": "Why can low training error be a misleading sign of intelligence?",
+            "answer": "A model can memorize training examples without learning a relationship that extends to unseen examples.",
+            "explanation": "Generalization measures whether useful patterns persist when the model encounters new data drawn from the intended distribution. Use held-out data and test distribution shifts.",
+            "example": "A model memorizes historical instrument prices but fails on a new market regime.",
+            "exercise": "How would you split a time-series dataset to avoid future leakage?",
+            "solution": "Train on earlier dates, validate on later dates, test on a final untouched period; fit preprocessing on training only.",
+            "prerequisites": [
+              "training"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Making predictions",
+        "level": 2,
+        "goal": "Compare numerical predictions and decisions against simple alternatives.",
+        "cards": [
+          {
+            "id": "regression",
+            "title": "Linear regression",
+            "question": "How does a straight line predict a number from one feature?",
+            "answer": "ŷ = wx + b. The slope w measures output change per unit x; b is the prediction at x = 0.",
+            "explanation": "Start with the value b at input zero. Each additional unit of x changes the prediction by the same amount w. A fitting algorithm chooses w and b to keep errors small on examples. The slope alone cannot prove causation.",
+            "example": "If w = 2 and b = 3, at x = 4 the prediction is 11.",
+            "exercise": "With slope 3 and intercept 1, predict the output for input 2. The observed value is 8. Find the squared error.",
+            "solution": "The prediction is 3 × 2 + 1 = 7. The squared error is (7 − 8)² = 1.",
+            "diagram": "regression",
+            "prerequisites": [
+              "loss"
+            ]
+          },
+          {
+            "id": "classification",
+            "title": "Classification",
+            "question": "What does a classifier probability represent?",
+            "answer": "It estimates the probability of a class conditional on observed inputs, under the learned model.",
+            "explanation": "A decision threshold converts a probability into a label. The appropriate threshold depends on false-positive and false-negative costs, and probabilities should be calibrated before interpretation.",
+            "example": "A fraud model estimates P(fraud | transaction) = 0.7.",
+            "exercise": "If missing fraud is costly, how could threshold selection change?",
+            "solution": "Consider lowering the threshold to catch more fraud, then quantify false positives and business cost.",
+            "prerequisites": [
+              "feature",
+              "loss",
+              "prob"
+            ]
+          },
+          {
+            "id": "precision",
+            "title": "Precision and recall",
+            "question": "If a classifier predicts 10 positives, 8 correct, and there are 12 actual positives, what are precision and recall?",
+            "answer": "Precision = 8/10 = 80%; recall = 8/12 ≈ 66.7%.",
+            "explanation": "Precision asks how many positive predictions were correct. Recall asks how many actual positives we found. Different errors matter in different domains.",
+            "example": "Medical screening may prioritize recall; a costly manual investigation may prioritize precision.",
+            "exercise": "F1 combines precision P and recall R as 2PR/(P+R). Compute it for 8 correct positives out of 10 predicted and 12 actual positives.",
+            "solution": "P = 8/10 and R = 8/12. Inserting both gives 2 × 8/(10 + 12) = 16/22 ≈ 0.727. The missed positives keep the score below 0.8.",
+            "prerequisites": [
+              "classification",
+              "fractions"
+            ]
+          },
+          {
+            "id": "baseline",
+            "title": "Baseline predictions",
+            "question": "Why compare a classifier against a rule that ignores every feature?",
+            "answer": "A simple rule tells us how much of our score the class frequencies alone can explain.",
+            "explanation": "When one outcome dominates, predicting it on every example can give high accuracy while missing all the rare cases. Measure both systems on the same held-out examples.",
+            "example": "If 98 of 100 packages arrive on time, always predicting on time gets 98% accuracy.",
+            "exercise": "With 180 ordinary orders and 20 urgent ones, how accurate is an always-ordinary rule? What fraction of urgent orders does it detect?",
+            "solution": "It gets 180/200 = 90% accuracy and catches 0/20 urgent orders. Its recall for urgent orders is zero.",
+            "prerequisites": [
+              "classification",
+              "precision"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Testing on fresh data",
+        "level": 2,
+        "goal": "Design an honest evaluation and diagnose misleading results.",
+        "cards": [
+          {
+            "id": "split",
+            "title": "Training, validation and test sets",
+            "question": "Why keep a test set untouched while choosing a model?",
+            "answer": "Repeated choices can adapt the model to quirks of the data used to compare it.",
+            "explanation": "Fit parameters on training examples. Use a separate validation set to choose settings. Use fresh test examples to estimate performance after the choices are fixed.",
+            "example": "To forecast demand, use early months to train, the next month to tune and the latest month to test.",
+            "exercise": "You choose the best of 50 models by test score. Can you treat the winning score as independent evidence? What would help?",
+            "solution": "The test set influenced selection. Keep the chosen model fixed and evaluate once on a fresh, representative sample.",
+            "prerequisites": [
+              "generalization"
+            ]
+          },
+          {
+            "id": "leakage",
+            "title": "Data leakage",
+            "question": "How can an accurate model fail the moment it goes live?",
+            "answer": "It may rely on information that only becomes available after the prediction is needed.",
+            "explanation": "Reconstruct the moment of prediction. Every input and every preprocessing step must use only information available by that point.",
+            "example": "Final delivery fees can reveal distance travelled after the route was changed.",
+            "exercise": "At checkout, predict a late delivery from order time, planned distance and actual arrival time. Remove the leaking input and explain why.",
+            "solution": "Remove actual arrival time. It reveals the outcome and is unavailable at checkout. The other two inputs are known then.",
+            "prerequisites": [
+              "split"
+            ]
+          },
+          {
+            "id": "biasvariance",
+            "title": "Bias and variance",
+            "question": "How do underfitting and overfitting differ?",
+            "answer": "Underfitting misses important patterns; overfitting captures idiosyncrasies or noise that do not transfer.",
+            "explanation": "A simple model can be systematically wrong (high bias). Flexible models can be sensitive to the sampled training set (high variance). The tradeoff depends on data, regularization, and inductive bias.",
+            "example": "A constant sales forecast underfits a trend; a complex curve passing through every noisy observation may overfit.",
+            "exercise": "A simple model has 24% training and 25% validation error. A flexible one has 1% training and 30% validation error. Which shows stronger evidence of overfitting?",
+            "solution": "The flexible model has a gap of 29 percentage points compared with 1 for the simple model. It fits its training cases closely but performs worse on new cases.",
+            "prerequisites": [
+              "generalization"
+            ]
+          },
+          {
+            "id": "calibration",
+            "title": "Probability calibration",
+            "question": "What should a well-calibrated forecast of 70% mean across many similar predictions?",
+            "answer": "The event should occur about seven times in ten among cases assigned that probability.",
+            "explanation": "Group predictions by their predicted probability and compare that value with the observed frequency. A single outcome gives too little evidence to evaluate calibration.",
+            "example": "On 100 days when rain is forecast at 30%, roughly 30 rainy days would fit the forecast.",
+            "exercise": "A system predicts 80% for 250 cases. The event occurs 175 times. What is the observed rate and the gap?",
+            "solution": "175/250 = 70%. The forecast exceeds this by 10 percentage points in this sample.",
+            "prerequisites": [
+              "prob",
+              "classification"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Robust decisions",
+        "level": 3,
+        "goal": "Choose a decision rule, control model complexity and test changes in the data.",
+        "cards": [
+          {
+            "id": "threshold",
+            "title": "Choosing a decision threshold",
+            "question": "When should a calibrated probability of 0.3 be enough to take action?",
+            "answer": "Act when the expected cost of acting is lower than that of doing nothing.",
+            "explanation": "For a yes-or-no event with zero cost for correct choices, a false alarm costs F and a miss costs M. Acting costs (1−p)F on average. Waiting costs pM.",
+            "example": "A cheap inspection can be worthwhile even when a fault is unlikely.",
+            "exercise": "A false alarm costs 2 and a missed fault costs 8. At p = 0.3, which action costs less on average?",
+            "solution": "Inspecting costs 0.7 × 2 = 1.4. Waiting costs 0.3 × 8 = 2.4. Inspect. The break-even probability is 2/(2+8) = 0.2.",
+            "prerequisites": [
+              "calibration"
+            ]
+          },
+          {
+            "id": "regularize",
+            "title": "Regularization",
+            "question": "How can a model accept more training error and still improve on new examples?",
+            "answer": "A penalty can discourage extreme fitted weights that chase noise.",
+            "explanation": "With comparable input scales, minimize training loss plus λ times the sum of squared weights. Increasing λ makes large weights more costly. Choose λ using validation data.",
+            "example": "A demand model can fit one unusual holiday with an extreme coefficient that fails next year.",
+            "exercise": "Model A has loss 2 and squared weights summing to 10. B has loss 3 and sum 2. Which minimizes the objective at λ = 0.2?",
+            "solution": "A scores 2 + 2 = 4. B scores 3 + 0.4 = 3.4. B wins this objective. Its advantage on new data still needs testing.",
+            "prerequisites": [
+              "loss",
+              "split"
+            ]
+          },
+          {
+            "id": "crossval",
+            "title": "Cross-validation",
+            "question": "How can you estimate how much a validation score depends on one split?",
+            "answer": "Rotate the held-out portion and compare scores across folds.",
+            "explanation": "Split independent examples into k groups. Train afresh on k−1 groups and score the remaining one. Keep related observations together to avoid leakage.",
+            "example": "Recordings of the same speaker stay in one fold when testing recognition of unfamiliar voices.",
+            "exercise": "Three equal folds yield errors of 6%, 9% and 15%. Find the mean. What would reporting only that number hide?",
+            "solution": "The mean is 30/3 = 10%. The 9 percentage point range suggests performance depends on which examples are held out.",
+            "prerequisites": [
+              "split"
+            ]
+          },
+          {
+            "id": "shift",
+            "title": "Distribution shift",
+            "question": "How can overall accuracy fall even if accuracy in each group stays fixed?",
+            "answer": "The mix of easy and difficult examples can change.",
+            "explanation": "Overall accuracy is a weighted mean of group accuracies. Compare the proportions and the within-group scores separately to locate the change.",
+            "example": "A handwriting reader scores 98% on printed labels and 70% on cursive labels.",
+            "exercise": "Printed labels fall from 75% to 25% of traffic. Compute both overall scores.",
+            "solution": "Before, 0.75 × 98 + 0.25 × 70 = 91%. After, 0.25 × 98 + 0.75 × 70 = 77%. Only the mix changed.",
+            "prerequisites": [
+              "weighted-mean",
+              "split"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Learning to act",
+        "level": 3,
+        "goal": "Evaluate a policy with delayed rewards and design an experiment.",
+        "cards": [
+          {
+            "id": "rl",
+            "title": "Reinforcement learning",
+            "question": "What is a policy, and what makes reinforcement learning different from classification?",
+            "answer": "A policy maps observations or states to actions; RL seeks a policy that optimizes expected cumulative reward.",
+            "explanation": "Actions can change future states, making outcomes depend on sequences rather than independent labeled examples. Exploration and delayed rewards complicate learning.",
+            "example": "A robot chooses motions now that affect whether it can grasp a block later.",
+            "exercise": "Define state, action and reward for a simulated balancing robot.",
+            "solution": "State: angle/angular velocity; action: motor command; reward: upright and controlled motion.",
+            "diagram": "feedback",
+            "prerequisites": [
+              "supervised"
+            ]
+          },
+          {
+            "id": "returns",
+            "title": "Discounted returns",
+            "question": "How can an action with no immediate reward beat a rewarding action?",
+            "answer": "It can lead to a larger future reward.",
+            "explanation": "Add rewards across steps, multiplying each later reward by another factor γ between zero and one. This defines how much the objective values waiting.",
+            "example": "Charging a robot earns nothing now but lets it finish a valuable delivery later.",
+            "exercise": "Choice A gives 3 now and 0 next. B gives 0 now and 5 next. Compare at γ = 0.8 and 0.4.",
+            "solution": "A always gives 3. B gives 4 at 0.8 and 2 at 0.4. The preferred action changes with the time preference.",
+            "prerequisites": [
+              "rl"
+            ]
+          },
+          {
+            "id": "explore",
+            "title": "Exploration and exploitation",
+            "question": "Why try an action with a lower estimated reward?",
+            "answer": "A sparse history makes its estimate uncertain. Trying it can improve later choices.",
+            "explanation": "Choosing the current best estimate earns a known opportunity. Exploring buys information at a possible short-term cost. The value depends on how many decisions remain.",
+            "example": "A route used once in heavy rain may look slower than the familiar route.",
+            "exercise": "An agent explores uniformly over four actions 20% of the time and otherwise takes its unique favourite. How often does it take the favourite?",
+            "solution": "It takes it in the 80% greedy branch and a quarter of the 20% exploration branch. Total probability is 85%.",
+            "prerequisites": [
+              "rl"
+            ]
+          },
+          {
+            "id": "cap-ml",
+            "title": "Project · Dispatch a courier",
+            "question": "How would you test a delivery policy before replacing the current one?",
+            "answer": "Define the decision, usable inputs, baseline, cost and a fair comparison on future trips.",
+            "explanation": "A prediction changes which courier is sent. Historical outcomes only show the dispatches that actually happened. Compare policies on similar eligible orders using randomized assignment when feasible.",
+            "example": "A faster courier might have been given the shortest routes. An unadjusted average would reward that assignment rule.",
+            "exercise": "Plan a comparison. In equal randomized groups, A has 12 late trips and 20 express trips, B has 8 late and 30 express. Lateness costs 5 and express costs 1. Who wins this sample?",
+            "solution": "Assign orders before dispatch, use only checkout data and compare with the old rule. A costs 12 × 5 + 20 = 80. B costs 8 × 5 + 30 = 70. B saves 10 in this sample. Check uncertainty and subgroup effects before adopting it.",
+            "prerequisites": [
+              "threshold",
+              "leakage",
+              "explore"
+            ]
+          }
+        ]
+      }
+    ],
+    "reading": {
+      "title": "Google · Training, validation and test sets",
+      "url": "https://developers.google.com/machine-learning/crash-course/overfitting/dividing-datasets"
+    }
+  },
+  {
+    "domain": "Deep learning",
+    "modules": [
+      {
+        "name": "Signals and neurons",
+        "level": 1,
+        "goal": "Calculate one neuron's output from raw measurements.",
+        "cards": [
+          {
+            "id": "signal",
+            "title": "From measurements to inputs",
+            "question": "How can a computer receive an image as numbers?",
+            "answer": "Measure light at positions on a grid and give each measurement a consistent place in a list.",
+            "explanation": "Each small region is a pixel. A grayscale image needs one brightness value per pixel. A colour image can record red, green and blue separately.",
+            "example": "A two-by-two black-and-white pattern can be written as four numbers in row order.",
+            "exercise": "A camera records 3 rows and 4 columns with three colour values per pixel. How many numbers describe one image? Why keep the order?",
+            "solution": "There are 3 × 4 × 3 = 36 values. Rearranging them can move colours to different locations and change the image."
+          },
+          {
+            "id": "weights",
+            "title": "Weights and bias",
+            "question": "What does a weight do to an input, and what does a bias add?",
+            "answer": "A weight scales one input. A bias sets the starting value before input contributions are added.",
+            "explanation": "Multiply each measurement by its weight and add the results to the bias. A negative weight makes a larger measurement reduce the score.",
+            "example": "A score for a bright centre can reward the centre pixel and subtract the surrounding brightness.",
+            "exercise": "Compute 2x − y + 1 for x = 3 and y = 4. What happens if y increases by 1?",
+            "solution": "The score is 6 − 4 + 1 = 3. The weight on y is −1, so the new score is 2.",
+            "prerequisites": [
+              "signal",
+              "signed"
+            ]
+          },
+          {
+            "id": "neuron",
+            "title": "Artificial neuron",
+            "question": "What computation does a simple artificial neuron perform?",
+            "answer": "Multiply each input by its weight, add the results and the bias, then apply a rule called an activation.",
+            "explanation": "A neuron turns several inputs into a single value. For example, the rectified linear unit (ReLU) keeps a positive score and turns a negative score into zero.",
+            "example": "With inputs 2 and 3, weights 1 and −1, and bias 2, the score is 2 − 3 + 2 = 1. ReLU keeps 1.",
+            "exercise": "With ReLU and z = -4, what is the output?",
+            "solution": "The rule is max(0, z). Since −4 is below zero, the neuron outputs zero.",
+            "diagram": "neuron",
+            "prerequisites": [
+              "weights"
+            ]
+          },
+          {
+            "id": "activation",
+            "title": "Nonlinearity",
+            "question": "Why do neural networks need nonlinear activations?",
+            "answer": "A nonlinear rule lets a network change how it responds at different input values.",
+            "explanation": "Multiplying by a constant and adding a bias always produces a straight line. Applying a second such rule still produces a straight line. ReLU can introduce a bend by clipping negative values to zero.",
+            "example": "For h = max(0, x), the slope is zero below zero and one above zero.",
+            "exercise": "Combine h = 2x+1 and y = 3h−4 into one rule. How would clipping h at zero change the result for x = −1?",
+            "solution": "Without clipping, y = 6x−1, so y = −7. Clipping replaces h = −1 with 0, making y = −4.",
+            "prerequisites": [
+              "neuron"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "From layers to learning",
+        "level": 1,
+        "goal": "Trace information forward and errors backward.",
+        "cards": [
+          {
+            "id": "layers",
+            "title": "Layers and shapes",
+            "question": "What determines the number of outputs from a dense layer?",
+            "answer": "Each neuron produces one number, so the width equals the neuron count.",
+            "explanation": "Each neuron in a dense layer reads every input. With n inputs, it has n weights and one bias. The next layer receives these outputs as its inputs.",
+            "example": "Two neurons reading three measurements produce two numbers using eight trainable parameters.",
+            "exercise": "How many parameters and outputs does a dense layer with 4 inputs and 3 neurons have?",
+            "solution": "Each neuron has 4 weights and 1 bias. That makes 3 × 5 = 15 parameters and 3 outputs for one example.",
+            "prerequisites": [
+              "activation"
+            ]
+          },
+          {
+            "id": "forward",
+            "title": "Forward pass and loss",
+            "question": "How do you measure the error of a two-layer network on one example?",
+            "answer": "Compute one layer at a time, then compare the final prediction with the target.",
+            "explanation": "The first layer creates intermediate values. The output layer uses them as inputs. A loss turns the mismatch into a number to minimize.",
+            "example": "A network estimates time from distance. Squared error penalizes an error of two minutes four times as much as one minute.",
+            "exercise": "For x = 2, compute h = max(0, 3x−4), prediction = 2h+1, then squared loss for target 7.",
+            "solution": "h = max(0, 6−4) = 2. The prediction is 5. Loss is (5−7)² = 4.",
+            "prerequisites": [
+              "layers"
+            ]
+          },
+          {
+            "id": "gradient",
+            "title": "Gradient descent",
+            "question": "What is a gradient and why do we subtract it when minimizing a loss?",
+            "answer": "A gradient lists the local slopes of the loss with respect to the weights. Moving a small distance against it can lower the loss.",
+            "explanation": "Hold other weights fixed and ask how the loss changes if one weight increases a little. A positive slope suggests reducing that weight. The learning rate η controls the size of the change.",
+            "example": "For loss L(w) = w² the slope is 2w. At w = 3 with rate 0.1 the next weight is 3 − 0.1 × 6 = 2.4.",
+            "exercise": "Starting at w=2, η=0.25, perform two updates on L(w)=w².",
+            "solution": "At w = 2 the slope is 4, so the first step gives 2 − 0.25 × 4 = 1. At w = 1 the slope is 2, so the second gives 1 − 0.25 × 2 = 0.5.",
+            "diagram": "gradient",
+            "prerequisites": [
+              "forward",
+              "loss",
+              "derivative"
+            ]
+          },
+          {
+            "id": "backprop",
+            "title": "Backpropagation",
+            "question": "How does backpropagation determine a gradient for each weight?",
+            "answer": "It applies the chain rule backward through the computational graph to calculate derivatives efficiently.",
+            "explanation": "Each operation contributes a local derivative. Multiplying along paths and summing contributions tells us how an earlier variable affects the final loss. The optimizer then uses those gradients.",
+            "example": "If y=wx, L=y², then dL/dw=2yx.",
+            "exercise": "Given y = wx and L = y², take x = 3 and w = 2. Compute y and L. Multiply the slopes dL/dy and dy/dw to find dL/dw.",
+            "solution": "y = 6 and L = 36. The outer slope 2y is 12 and the inner slope x is 3. Their product is 36.",
+            "diagram": "training",
+            "prerequisites": [
+              "gradient",
+              "chain"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Training deep networks",
+        "level": 2,
+        "goal": "Diagnose unstable training and poor generalization.",
+        "cards": [
+          {
+            "id": "batch",
+            "title": "Mini-batch updates",
+            "question": "Why average gradients over a batch of examples?",
+            "answer": "The average gives a less noisy estimate of the training objective’s gradient than a single randomly sampled example typically gives.",
+            "explanation": "Differentiating the mean of several losses gives the mean of their gradients. Sampling a subset reduces the work per update compared with using the whole dataset.",
+            "example": "Two examples pull a weight in different directions. Their gradients of +6 and −2 give a mean gradient of +2.",
+            "exercise": "Gradients are 2, 5 and −1. Starting at weight 4, take a gradient descent step with learning rate 0.1. What is the new weight?",
+            "solution": "The mean gradient is (2 + 5 − 1)/3 = 2. Subtract 0.1 × 2 from 4 to get 3.8.",
+            "prerequisites": [
+              "backprop",
+              "gradient"
+            ]
+          },
+          {
+            "id": "step-size",
+            "title": "Learning rate and stability",
+            "question": "Why can a step in the downhill direction raise the loss?",
+            "answer": "A large step can overshoot the bottom and land higher on the other side.",
+            "explanation": "For loss w² the slope is 2w. Updating w to w−η2w scales its magnitude by the absolute value of 1−2η. Magnitudes above one amplify errors.",
+            "example": "A ball passing a valley floor can climb the far side if it travels too far.",
+            "exercise": "Start at w = 2. Compare one update with η = 0.25 and η = 1.5.",
+            "solution": "At 0.25, w becomes 1 and loss falls from 4 to 1. At 1.5, w becomes −4 and loss rises to 16.",
+            "prerequisites": [
+              "gradient"
+            ]
+          },
+          {
+            "id": "early-stop",
+            "title": "Early stopping",
+            "question": "What can validation loss tell you that training loss alone cannot?",
+            "answer": "It can warn that fitting the training examples more closely is hurting performance on unseen examples.",
+            "explanation": "Save checkpoints during training. Compare them on held-out validation examples. Keep a separate test set for the final estimate.",
+            "example": "A photo classifier begins memorizing the backgrounds in its training pictures.",
+            "exercise": "Training loss falls each epoch. Validation losses are 0.7, 0.5, 0.4, 0.45 and 0.6. Which saved checkpoint would you select by lowest validation loss?",
+            "solution": "Choose epoch 3 at 0.4. A later epoch has lower training loss but higher validation loss.",
+            "prerequisites": [
+              "batch",
+              "split"
+            ]
+          },
+          {
+            "id": "residual",
+            "title": "Residual connections",
+            "question": "How does adding the input back to a block affect what it must learn?",
+            "answer": "For y = x + F(x), the block can learn just the correction F(x) needed to reach y.",
+            "explanation": "When shapes match, the identity path passes the input through unchanged. It also provides a direct path for gradients through the addition.",
+            "example": "A denoising block can estimate what to subtract from a noisy reading.",
+            "exercise": "If x = [4, 8] and the desired output is [5, 6], what correction should the block produce? What happens when it outputs zero?",
+            "solution": "The correction is [1, −2]. A zero correction passes through [4, 8].",
+            "prerequisites": [
+              "vectors",
+              "backprop"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Representing language",
+        "level": 2,
+        "goal": "Turn a sequence of symbols into a training example.",
+        "cards": [
+          {
+            "id": "embedding",
+            "title": "Embeddings",
+            "question": "Why represent text or categories as vectors?",
+            "answer": "A vector representation turns discrete items into numerical objects the model can process and compare.",
+            "explanation": "An embedding is a list of learned numbers. Training can position related items close together. Direction can capture useful similarity even if the lengths differ.",
+            "example": "A learned vector for 'cat' can be similar to 'dog' in a language model.",
+            "exercise": "How could you compare the directions of two nonzero embeddings? Compute the similarity of [1,0] and [3,0].",
+            "solution": "Divide the dot product by the product of the lengths. Here 3/(1 × 3) = 1. They point the same way even though the lengths differ.",
+            "prerequisites": [
+              "neuron",
+              "dot-product"
+            ]
+          },
+          {
+            "id": "token",
+            "title": "Tokenization",
+            "question": "Why do language models operate on tokens instead of words?",
+            "answer": "Tokens are units drawn from a finite vocabulary, often words, fragments, or punctuation.",
+            "explanation": "A tokenizer maps variable-length text to integer IDs; the model uses embeddings for those IDs. Different tokenizers segment the same string differently.",
+            "example": "Uncommon words can be split into familiar subword pieces.",
+            "exercise": "Explain why character count is not token count.",
+            "solution": "Token boundaries depend on vocabulary and tokenization rules, so one token may contain multiple characters.",
+            "prerequisites": [
+              "embedding"
+            ]
+          },
+          {
+            "id": "logits",
+            "title": "Scores to probabilities",
+            "question": "How does softmax turn scores into a probability distribution?",
+            "answer": "Exponentiate each score and divide by the sum of all the exponentials.",
+            "explanation": "Exponentials are positive and dividing by their sum makes the probabilities add to one. Only differences in scores matter.",
+            "example": "If two tokens have equal scores and there are no alternatives, each receives probability 0.5.",
+            "exercise": "Two scores have exponentials 2 and 6. Find the probabilities. What if both scores increase by the same amount?",
+            "solution": "Divide by 8 to get 0.25 and 0.75. Adding the same amount multiplies both exponentials by the same factor, which cancels.",
+            "prerequisites": [
+              "powers"
+            ]
+          },
+          {
+            "id": "next-token",
+            "title": "Next-token training",
+            "question": "How does a text sequence supply its own prediction targets?",
+            "answer": "Shift the sequence by one position so the next token becomes the label.",
+            "explanation": "Each position predicts what follows from the prefix so far. Negative log probability penalizes low probability assigned to the observed next token.",
+            "example": "In “rain falls softly”, the first word predicts “falls” and the first two predict “softly” if each word is a token.",
+            "exercise": "Write the three prefix and target pairs for A B C D. Which prediction incurs more loss, assigning the right token 0.1 or 0.9?",
+            "solution": "A → B, A B → C, A B C → D. The 0.1 prediction has a larger negative log probability.",
+            "prerequisites": [
+              "token",
+              "logits",
+              "log"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Inside a transformer",
+        "level": 3,
+        "goal": "Explain how context is combined without looking ahead.",
+        "cards": [
+          {
+            "id": "attention",
+            "title": "Attention",
+            "question": "What do queries, keys and values do in attention?",
+            "answer": "Queries represent what a position seeks; keys indicate what other positions offer; values carry information to combine.",
+            "explanation": "Compare the current query with each key to get scores. Softmax turns the scores into weights adding to one. Multiply each value by its weight, then add. The result mixes the information relevant to the current position.",
+            "example": "A pronoun can attend to a relevant earlier noun in context.",
+            "exercise": "For weights [0.75,0.25] and scalar values [4,8], calculate weighted output.",
+            "solution": "The first value contributes 0.75 × 4 = 3. The second contributes 0.25 × 8 = 2. The weighted sum is 5.",
+            "diagram": "attention",
+            "prerequisites": [
+              "embedding",
+              "logits"
+            ]
+          },
+          {
+            "id": "mask",
+            "title": "Causal masking",
+            "question": "Why hide later tokens during parallel next-token training?",
+            "answer": "Later tokens contain the answers that will be missing during generation.",
+            "explanation": "Block attention to future positions before normalizing the attention weights. Each position can use only its own input and earlier inputs.",
+            "example": "At position two in A B C D, the model uses A and B to predict C.",
+            "exercise": "At position three of a five-token sequence, which input positions are allowed? What happens to the other attention weights?",
+            "solution": "Positions 1, 2 and 3 are allowed. Positions 4 and 5 receive zero weight. The allowed weights sum to one.",
+            "prerequisites": [
+              "attention",
+              "next-token"
+            ]
+          },
+          {
+            "id": "transformer",
+            "title": "Transformer architecture",
+            "question": "What are the core components of a decoder-only transformer?",
+            "answer": "Token embeddings, position information, causal self-attention blocks, feed-forward networks, residual connections/normalization, and output logits.",
+            "explanation": "Each block exchanges information across allowed previous positions, transforms each position, and passes representations onward. The output distribution predicts a next token.",
+            "example": "An autoregressive model repeats next-token prediction with its growing context.",
+            "exercise": "Sketch data flow from input text to the next-token distribution.",
+            "solution": "Text → tokens → embeddings → transformer blocks → logits → softmax/sampling.",
+            "diagram": "transformer",
+            "prerequisites": [
+              "mask",
+              "token"
+            ]
+          },
+          {
+            "id": "kv",
+            "title": "KV cache",
+            "question": "Why does a KV cache speed up autoregressive generation?",
+            "answer": "It reuses attention keys and values computed for earlier tokens so they need not be recomputed on each new decoding step.",
+            "explanation": "Earlier token representations remain valid in ordinary causal decoding. Store K/V per layer; compute the new token's query/key/value and attend to cached plus new tokens. This trades memory for compute.",
+            "example": "Generating long text reuses progressively more previous attention states.",
+            "exercise": "What grows with context length even if the model weights are unchanged?",
+            "solution": "KV cache memory, typically proportional to token count for a fixed architecture.",
+            "prerequisites": [
+              "attention",
+              "transformer"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Building a language model",
+        "level": 3,
+        "goal": "Design and evaluate a small language-model experiment.",
+        "cards": [
+          {
+            "id": "temperature",
+            "title": "Temperature sampling",
+            "question": "How does temperature change the odds of selecting two tokens?",
+            "answer": "Divide scores by positive temperature before softmax. Higher temperatures flatten the odds.",
+            "explanation": "If the original odds are r to one, the new odds are r raised to the power 1/T to one. The ranking stays the same.",
+            "example": "A writing assistant can produce more varied completions by sampling from a flatter distribution.",
+            "exercise": "Two tokens have original odds 9 to 1. With temperature 2, what is the new probability of the favourite?",
+            "solution": "The odds become √9 to 1 = 3 to 1. The favourite has probability 3/4 instead of 9/10.",
+            "prerequisites": [
+              "logits"
+            ]
+          },
+          {
+            "id": "fine-tune",
+            "title": "Fine-tuning and frozen weights",
+            "question": "How can you adapt a network while changing only a small part of it?",
+            "answer": "Freeze a learned feature extractor and train a new output layer on task labels.",
+            "explanation": "The frozen network supplies a vector for each input. A small trainable layer learns how to combine those features for the new labels.",
+            "example": "An image encoder can supply features for a new classifier of plant shapes.",
+            "exercise": "A frozen network produces 128 features. How many trainable parameters does a new dense layer with four outputs and biases add?",
+            "solution": "Each output has 128 weights plus 1 bias. The new layer contributes 4 × 129 = 516 trainable values.",
+            "prerequisites": [
+              "layers",
+              "training"
+            ]
+          },
+          {
+            "id": "perplexity",
+            "title": "Perplexity",
+            "question": "What does a lower perplexity mean on identical tokenized test text?",
+            "answer": "The model assigns a higher geometric mean probability to the observed tokens.",
+            "explanation": "Perplexity is the reciprocal of that geometric mean. Tokenization changes the unit, so compare models on the same tokens and context rules.",
+            "example": "A uniform predictor over four tokens always gives probability 1/4 and has perplexity 4.",
+            "exercise": "The observed token probabilities are 1/2 and 1/8. Compute perplexity.",
+            "solution": "Their product is 1/16. The geometric mean is √(1/16) = 1/4, giving perplexity 4.",
+            "prerequisites": [
+              "next-token",
+              "powers"
+            ]
+          },
+          {
+            "id": "cap-dl",
+            "title": "Project · Predict a tiny sequence",
+            "question": "How would you show that a sequence model uses context beyond the last token?",
+            "answer": "Construct examples where identical final tokens need different continuations and compare with a last-token baseline.",
+            "explanation": "Hold out complete sequences, train only on past context and remove earlier context as a control. A genuine advantage should shrink when the useful history disappears.",
+            "example": "In “red key opens” and “blue key closes”, the last word before the target is always “key”.",
+            "exercise": "Design a balanced test with 20 fresh sequences following this rule. What accuracy can a deterministic last-token rule achieve? What would 19 correct predictions suggest?",
+            "solution": "Use 10 red and 10 blue cases with neutral surrounding text. The last-token rule gets 10/20. A full model at 19/20 may use earlier colour. Remove colour and check whether performance falls toward 50%.",
+            "prerequisites": [
+              "transformer",
+              "next-token",
+              "baseline"
+            ]
+          }
+        ]
+      }
+    ],
+    "reading": {
+      "title": "Vaswani et al. · Attention Is All You Need",
+      "url": "https://arxiv.org/abs/1706.03762"
+    }
+  },
+  {
+    "domain": "Mathematics",
+    "modules": [
+      {
+        "name": "Numbers and comparisons",
+        "level": 1,
+        "goal": "Use counts, signed differences and fractions to describe change.",
+        "cards": [
+          {
+            "id": "count",
+            "title": "Counting and place value",
+            "question": "Why is the 3 worth more in thirty-two than in twenty-three?",
+            "answer": "The 3 in 32 counts tens, giving 30. The 3 in 23 counts ones, giving 3.",
+            "explanation": "Our decimal system groups ten ones into one ten and ten tens into one hundred. Zero holds a position with no groups.",
+            "example": "32 means three tens and two ones. 23 means two tens and three ones.",
+            "exercise": "Write 405 as hundreds, tens and ones. What changes if you remove the zero?",
+            "solution": "405 = 4 × 100 + 0 × 10 + 5. Removing the zero gives 45, with four tens instead of four hundreds."
+          },
+          {
+            "id": "signed",
+            "title": "Arithmetic on a number line",
+            "question": "How can subtracting a larger number give a meaningful result?",
+            "answer": "Numbers can describe position relative to zero. Moving left can take you below zero.",
+            "explanation": "Addition combines changes, subtraction finds a difference, multiplication repeats equal groups for whole counts, and division asks how many groups fit or how much each gets.",
+            "example": "Starting two floors above ground and descending five floors leaves you at −3.",
+            "exercise": "Start at −3 and climb 4 equal flights of 2 floors each. What floor do you reach? How many such flights return you to −3?",
+            "solution": "The climb is 4 × 2 = 8 floors. −3 + 8 = 5. Descending 8/2 = 4 flights returns you to −3.",
+            "prerequisites": [
+              "count"
+            ]
+          },
+          {
+            "id": "fractions",
+            "title": "Fractions and ratios",
+            "question": "Why do 2/3 and 4/6 describe the same share?",
+            "answer": "Splitting each piece into two doubles both counts without changing the amount.",
+            "explanation": "The denominator counts equal parts in a whole. The numerator counts the parts taken. A ratio compares quantities by division.",
+            "example": "Two of three equal slices become four of six thinner slices. Both represent the same food.",
+            "exercise": "You read 15 of 60 pages. Express the share as a reduced fraction, decimal and percentage.",
+            "solution": "Divide both counts by 15 to get 1/4. Dividing 1 by 4 gives 0.25, or 25 per hundred.",
+            "prerequisites": [
+              "signed"
+            ]
+          },
+          {
+            "id": "rate",
+            "title": "Percentage change",
+            "question": "How do you compute percentage change, and why is a 50% loss not recovered by a 50% gain?",
+            "answer": "(new−old)/old ×100%, for a nonzero baseline. After a loss, the gain is measured from a smaller base.",
+            "explanation": "Multiplicative factors compound: 100 × 0.5 × 1.5 = 75. To recover from 50 to 100 requires doubling.",
+            "example": "A price rises from 80 to 100: +25%.",
+            "exercise": "A price falls 20%, then rises 20%. Net change?",
+            "solution": "Start at 100. After the fall you have 80. The 20% gain is now 16, so you end at 96, a 4% overall drop.",
+            "prerequisites": [
+              "fractions"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Rules and unknowns",
+        "level": 1,
+        "goal": "Solve equations and reverse repeated multiplication.",
+        "cards": [
+          {
+            "id": "equation",
+            "title": "Variables and equations",
+            "question": "Why can you subtract the same number from both sides of an equation?",
+            "answer": "The two sides started with equal values. Changing them equally preserves that balance.",
+            "explanation": "A letter can stand for an unknown quantity. Undo operations in reverse order while preserving equality. Check the answer in the original equation.",
+            "example": "Two equal bags and three loose marbles total eleven. Removing three leaves eight in the bags, or four per bag.",
+            "exercise": "Solve 3x + 2 = 17. Check your answer.",
+            "solution": "Subtract 2 from both sides to get 3x = 15. Divide by 3 to get x = 5. Substituting gives 15 + 2 = 17.",
+            "prerequisites": [
+              "signed"
+            ]
+          },
+          {
+            "id": "function",
+            "title": "Functions",
+            "question": "What makes a relationship a mathematical function?",
+            "answer": "A function assigns exactly one output to each allowed input.",
+            "explanation": "The domain specifies inputs; the codomain specifies possible outputs. A function can be represented by an equation, table, rule or graph.",
+            "example": "f(x)=2x+1 maps 3 to 7.",
+            "exercise": "A table maps 2 to 5, 3 to 5 and 2 to 7. Does it describe a function? Which entries conflict?",
+            "solution": "Input 2 has two different outputs, 5 and 7. That violates the rule. Two different inputs may share the output 5.",
+            "prerequisites": [
+              "equation"
+            ]
+          },
+          {
+            "id": "powers",
+            "title": "Powers and roots",
+            "question": "How does squaring a number differ from doubling it?",
+            "answer": "Squaring multiplies the number by itself. Doubling adds another copy.",
+            "explanation": "A positive whole exponent counts equal factors. The square root of a nonnegative number gives the nonnegative side length of a square with that area.",
+            "example": "A square of side 5 covers 5 × 5 = 25 unit squares. Doubling 5 gives 10.",
+            "exercise": "Evaluate 2³ and √49. Why does doubling a square's side quadruple its area?",
+            "solution": "2 × 2 × 2 = 8 and 7 × 7 = 49. A side of 2s gives area (2s)² = 4s².",
+            "prerequisites": [
+              "equation"
+            ]
+          },
+          {
+            "id": "log",
+            "title": "Logarithms",
+            "question": "What is log₁₀(1000), and what question does a logarithm answer?",
+            "answer": "3. A logarithm asks what exponent applied to the base gives the argument.",
+            "explanation": "For b>0 and b≠1, log_b(x)=y iff bʸ=x. Logs convert products to sums for positive inputs, useful for growth and likelihood.",
+            "example": "Ten multiplied by itself three times gives 1,000. Reading this backward gives log base 10 of 1,000 = 3.",
+            "exercise": "Compute log₂(32) and log₃(81).",
+            "solution": "2 × 2 × 2 × 2 × 2 = 32 and 3 × 3 × 3 × 3 = 81. The answers are 5 and 4.",
+            "prerequisites": [
+              "powers"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Describing data",
+        "level": 2,
+        "goal": "Describe the centre, spread and likelihood of a collection of values.",
+        "cards": [
+          {
+            "id": "mean",
+            "title": "The arithmetic mean",
+            "question": "What does the mean preserve when you replace every observation with it?",
+            "answer": "The total stays the same.",
+            "explanation": "If n equal shares add to a total S, each share must be S/n. Extreme values move the mean because they change the total.",
+            "example": "Three cups with 1, 2 and 9 spoons of flour would each have 4 after equal redistribution.",
+            "exercise": "Four trips average 12 minutes. A fifth takes 22 minutes. Find the new average.",
+            "solution": "The first four total 48 minutes. Add 22 and divide 70 by 5 to get 14 minutes.",
+            "prerequisites": [
+              "fractions"
+            ]
+          },
+          {
+            "id": "weighted-mean",
+            "title": "Weighted averages",
+            "question": "Why can averaging two group means give the wrong overall mean?",
+            "answer": "Each group mean represents a different number of observations. Weight each by its group size.",
+            "explanation": "Multiplying each mean by its count recovers the group total. Divide the combined total by the combined count to give every observation equal influence.",
+            "example": "One 10-minute trip and three 30-minute trips average 25 minutes.",
+            "exercise": "Two students average 90 and eight students average 70. Find the class mean.",
+            "solution": "The total score is 2 × 90 + 8 × 70 = 740 across 10 students. The class mean is 74.",
+            "prerequisites": [
+              "mean"
+            ]
+          },
+          {
+            "id": "variance",
+            "title": "Variance",
+            "question": "What does variance measure, and why square deviations?",
+            "answer": "Variance is the expected squared deviation from the mean; standard deviation is its square root.",
+            "explanation": "Squaring prevents positive and negative deviations from canceling and gives large deviations more weight. Standard deviation restores original units.",
+            "example": "Two return distributions may share a mean but have different volatility.",
+            "exercise": "Population variance of [1,3,5]?",
+            "solution": "The mean is 3. Deviations are −2, 0 and 2. Square them to get 4, 0 and 4. Divide their sum by the population size 3 for variance 8/3.",
+            "prerequisites": [
+              "mean",
+              "powers"
+            ]
+          },
+          {
+            "id": "prob",
+            "title": "Probability",
+            "question": "Why can you add probabilities for outcomes that cannot happen together?",
+            "answer": "The probability of their union is the sum, because they cannot overlap.",
+            "explanation": "Probability describes the share of possible outcomes for equally likely cases. A certain event has probability 1. When two groups overlap, adding their shares counts the overlap twice. Subtract it once.",
+            "example": "A fair die has P(1 or 2)=2/6.",
+            "exercise": "If P(A)=0.4,P(B)=0.5,P(A∩B)=0.2, find P(A∪B).",
+            "solution": "Add 0.4 and 0.5, then subtract the overlap 0.2 once. The result is 0.7.",
+            "prerequisites": [
+              "fractions"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Geometry and vectors",
+        "level": 2,
+        "goal": "Describe positions, movement and alignment with coordinates.",
+        "cards": [
+          {
+            "id": "coords",
+            "title": "Coordinates and distance",
+            "question": "How do two coordinates locate a point on a flat grid?",
+            "answer": "Give its signed horizontal and vertical distances from a chosen origin.",
+            "explanation": "The horizontal and vertical changes make perpendicular sides of a right triangle. The square of its straight-line length is the sum of the squared side lengths.",
+            "example": "From (0,0) to (3,4) the straight distance is √(9+16) = 5.",
+            "exercise": "Find the horizontal and vertical changes and distance from (−1,2) to (5,10).",
+            "solution": "The changes are 5−(−1) = 6 and 10−2 = 8. Distance is √(36+64) = 10.",
+            "prerequisites": [
+              "signed",
+              "powers"
+            ]
+          },
+          {
+            "id": "trig",
+            "title": "Trigonometry",
+            "question": "What do sin θ, cos θ and tan θ represent on a right triangle?",
+            "answer": "sin θ=opposite/hypotenuse; cos θ=adjacent/hypotenuse; tan θ=opposite/adjacent.",
+            "explanation": "The hypotenuse is the side opposite the right angle. Relative to the chosen acute angle, the opposite side is across from it and the adjacent leg touches it. Scaling the whole triangle preserves their ratios.",
+            "example": "A robot arm length 2 at 30° has horizontal projection 2cos30° and vertical projection 2sin30°.",
+            "exercise": "A 2 m rod is angled 30° above the horizontal. Given cos 30° ≈ 0.866 and sin 30° = 0.5, find its horizontal and vertical projections.",
+            "solution": "Horizontal length is 2 × 0.866 ≈ 1.732 m. Vertical length is 2 × 0.5 = 1 m.",
+            "diagram": "trig",
+            "prerequisites": [
+              "coords"
+            ]
+          },
+          {
+            "id": "vectors",
+            "title": "Vectors as displacements",
+            "question": "Why can the same vector start at two different points?",
+            "answer": "A displacement specifies a change in position, independent of the starting point.",
+            "explanation": "Record one change per coordinate. Add moves component by component because each axis tracks its own total change.",
+            "example": "Moving (2,−1) from (0,0) ends at (2,−1). The same move from (5,5) ends at (7,4).",
+            "exercise": "Starting at (2,1), move (3,−2) and then (−1,5). Find the total displacement and final position.",
+            "solution": "Add the moves to get (2,3). Add the starting position to get (4,4).",
+            "prerequisites": [
+              "coords"
+            ]
+          },
+          {
+            "id": "dot-product",
+            "title": "Vector dot products",
+            "question": "How does the dot product measure the alignment of two nonzero vectors?",
+            "answer": "It equals the product of their lengths times the cosine of the angle between them.",
+            "explanation": "Multiply corresponding coordinates and add. For fixed lengths the value is greatest in the same direction, zero at a right angle and negative for obtuse angles.",
+            "example": "A horizontal force does zero work during a purely vertical displacement.",
+            "exercise": "Compute [3, 4] · [4, −3]. What angle separates the vectors?",
+            "solution": "3 × 4 + 4 × (−3) = 0. Both vectors have positive length, so the angle is 90°.",
+            "prerequisites": [
+              "vectors",
+              "trig"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Transformations and change",
+        "level": 3,
+        "goal": "Solve linked equations and differentiate a composite function.",
+        "cards": [
+          {
+            "id": "matrix",
+            "title": "Matrices",
+            "question": "What does matrix-vector multiplication mean geometrically?",
+            "answer": "It forms a linear combination of the matrix columns using the vector components.",
+            "explanation": "A matrix is a rectangle of numbers. Multiply each row by the input vector component by component and add. Each sum becomes one output coordinate. Equivalently, each input scales one column and the scaled columns are added.",
+            "example": "A 2D rotation matrix maps coordinates to rotated coordinates.",
+            "exercise": "Apply [[2,0],[0,3]] to [4,5].",
+            "solution": "The first row gives 2 × 4 + 0 × 5 = 8. The second gives 0 × 4 + 3 × 5 = 15. The result is [8,15].",
+            "prerequisites": [
+              "vectors"
+            ]
+          },
+          {
+            "id": "linear-system",
+            "title": "Simultaneous equations",
+            "question": "What does a solution to two linear equations represent geometrically?",
+            "answer": "A point that lies on both lines.",
+            "explanation": "Adding or subtracting equations can eliminate one unknown. Distinct parallel lines never meet. Coincident lines share infinitely many points.",
+            "example": "If x+y = 10 and x−y = 2, adding gives 2x = 12. The lines meet at (6,4).",
+            "exercise": "Solve 2x+y = 11 and x+y = 7. What if the second equation instead reads 2x+y = 7?",
+            "solution": "Subtract to get x = 4, then y = 3. In the alternative case the same expression must equal both 11 and 7, which is impossible.",
+            "prerequisites": [
+              "matrix",
+              "equation"
+            ]
+          },
+          {
+            "id": "derivative",
+            "title": "Derivatives",
+            "question": "What is a derivative from first principles?",
+            "answer": "The limit of the change in output divided by a change in input as that input change approaches zero.",
+            "explanation": "Average slope over h is (f(x+h)−f(x))/h. Its limit (when it exists) gives instantaneous slope. For multiple variables, partial derivatives hold others constant.",
+            "example": "Velocity is the derivative of position with respect to time.",
+            "exercise": "Derive d(x²)/dx using the limit definition.",
+            "solution": "Expand (x+h)² = x² + 2xh + h². Subtract x² and divide by h while h is nonzero. This leaves 2x+h, which approaches 2x as h approaches zero.",
+            "prerequisites": [
+              "function"
+            ]
+          },
+          {
+            "id": "chain",
+            "title": "Chain rule",
+            "question": "If y=(3x+1)², how do you compute dy/dx?",
+            "answer": "dy/dx = 2(3x+1)×3 = 6(3x+1).",
+            "explanation": "A change in x is multiplied by 3 on its way to u = 3x+1. Squaring u contributes slope 2u. Multiply these local rates. In general, a positive whole power uⁿ contributes slope n times u raised to n−1.",
+            "example": "Backpropagation chains derivatives through layers.",
+            "exercise": "Compute derivative of (x²+2)³.",
+            "solution": "Let u = x²+2. The outer derivative is 3u² and the inner derivative is 2x. Multiply and substitute back to get 6x(x²+2)².",
+            "prerequisites": [
+              "derivative"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Accumulation and inference",
+        "level": 3,
+        "goal": "Recover totals from rates and reason backward from evidence.",
+        "cards": [
+          {
+            "id": "integral",
+            "title": "Definite integrals",
+            "question": "How can changing speed give a total distance?",
+            "answer": "Accumulate speed times duration across very short intervals.",
+            "explanation": "On each small interval approximate speed as constant. Summing the resulting narrow rectangles approaches the area under the speed curve for continuous speed. That limit is the definite integral.",
+            "example": "At a steady 3 m/s for 4 seconds the rectangle has area 12 metres.",
+            "exercise": "Speed increases linearly from zero to 6 m/s over 4 seconds. Find the distance from the graph. Why would using 6 × 4 fail?",
+            "solution": "The graph is a triangle with area ½ × 4 × 6 = 12 m. The rectangle assumes maximum speed throughout and doubles the result.",
+            "prerequisites": [
+              "derivative"
+            ]
+          },
+          {
+            "id": "conditional",
+            "title": "Conditional probability",
+            "question": "Why can learning that B happened change the probability of A?",
+            "answer": "We now compare the overlap of A and B with the smaller set B.",
+            "explanation": "For P(B) greater than zero, P(A given B) = P(A and B)/P(B). The direction matters because changing the condition changes the denominator.",
+            "example": "Of 30 red balls, 6 are large. Of 10 large balls, 6 are red. The two conditional probabilities are 20% and 60%.",
+            "exercise": "A class has 40 people. Of 12 cyclists, 9 swim. There are 18 swimmers. Compare P(swim given cycle) and P(cycle given swim).",
+            "solution": "Use 9/12 = 75% for swimmers among cyclists and 9/18 = 50% for cyclists among swimmers.",
+            "prerequisites": [
+              "prob"
+            ]
+          },
+          {
+            "id": "bayes",
+            "title": "Bayes' rule",
+            "question": "How do you update a belief after receiving evidence?",
+            "answer": "P(H|E)=P(E|H)P(H)/P(E).",
+            "explanation": "Think of the cases where the evidence occurs as a smaller population. The fraction in that population that also has the hypothesized cause gives the updated probability.",
+            "example": "A sensor alarm is interpreted differently depending on the base rate of faults.",
+            "exercise": "Fault prior 0.01, alarm sensitivity 0.9, false alarm rate 0.1. P(fault|alarm)?",
+            "solution": "Imagine 1,000 parts. Of 10 faulty parts, 9 trigger an alarm. Of 990 good ones, 99 do. Among the 108 alarms, the fault share is 9/108 ≈ 8.3%.",
+            "prerequisites": [
+              "conditional"
+            ]
+          },
+          {
+            "id": "cap-math",
+            "title": "Project · Audit a detector",
+            "question": "How can a detector find almost every defect while most alerts are false?",
+            "answer": "A small false-positive rate applied to a large group of good items can dominate the alerts.",
+            "explanation": "Build a table of actual condition against alarm state. Work in counts before dividing so you can see which population each fraction uses.",
+            "example": "A workshop screens thousands of parts even though only a few have cracks.",
+            "exercise": "Out of 10,000 parts, 1% are defective. The detector flags 90% of defects and 2% of good parts. How many alerts are real? Repeat if only 1% of good parts trigger it.",
+            "solution": "There are 100 defects and 9,900 good parts. In both tests, 90 alerts are real. Initially 90/(90 + 198) = 31.25% of alerts are real. With 99 false alarms, 90/189 ≈ 47.6% are real.",
+            "prerequisites": [
+              "bayes"
+            ]
+          }
+        ]
+      }
+    ],
+    "reading": {
+      "title": "OpenStax · Calculus, Volume 1",
+      "url": "https://openstax.org/details/books/calculus-volume-1"
+    }
+  },
+  {
+    "domain": "Computer science",
+    "modules": [
+      {
+        "name": "Representing information",
+        "level": 1,
+        "goal": "Read a program as a sequence of changes to stored values.",
+        "cards": [
+          {
+            "id": "binary",
+            "title": "Bits and bytes",
+            "question": "Why can a computer represent arbitrary information with binary digits?",
+            "answer": "Binary encodes information as sequences of two distinguishable states. Encoding conventions map sequences to numbers, instructions, text or media.",
+            "explanation": "A bit stores one of two states, written 0 or 1. A byte has eight bits. Each new bit doubles the possible patterns because it can be added to every existing pattern in two ways.",
+            "example": "8 bits can encode 256 different bit patterns.",
+            "exercise": "How many distinct patterns can 10 bits represent?",
+            "solution": "Start with two choices for the first bit. Double for every additional bit. Ten bits give 2¹⁰ = 1,024 different patterns."
+          },
+          {
+            "id": "types",
+            "title": "Values and types",
+            "question": "How can the same pattern of bits mean different things?",
+            "answer": "A type or encoding supplies the interpretation.",
+            "explanation": "Bits distinguish patterns. Rules decide whether a pattern represents a count, a character, a colour or something else. Those rules also determine which operations make sense.",
+            "example": "The byte 01000001 is the unsigned integer 65 and the ASCII code for A.",
+            "exercise": "What happens if you join the text “2” and “3”? What if you add the numbers 2 and 3?",
+            "solution": "Joining characters gives “23”. Numerical addition gives 5. Choosing an operation requires knowing the intended type.",
+            "prerequisites": [
+              "binary"
+            ]
+          },
+          {
+            "id": "variable",
+            "title": "Variables and assignment",
+            "question": "What does count = count + 1 mean in a programming language with assignment?",
+            "answer": "Read the old value, add one and store the result under the same name.",
+            "explanation": "A program carries state between instructions. Assignment updates that state. An equality test instead asks whether two expressions have the same value.",
+            "example": "A turnstile starts at zero and updates its counter once per person.",
+            "exercise": "Trace x = 4, y = x + 2, x = 10 for number values. What is y at the end?",
+            "solution": "The second instruction computes 6 and stores it in y. Reassigning x later leaves y at 6.",
+            "prerequisites": [
+              "types"
+            ]
+          },
+          {
+            "id": "branch",
+            "title": "Conditions and branches",
+            "question": "How does a program choose between two actions?",
+            "answer": "It evaluates a condition and follows the branch for true or false.",
+            "explanation": "Comparisons produce Boolean values. AND requires both conditions, while OR requires at least one.",
+            "example": "A study app displays a reminder when a card is due AND reminders are enabled.",
+            "exercise": "The condition is score ≥ 5 AND attempts < 3. Which pairs pass, (5,2), (6,3), (4,1)?",
+            "solution": "Only (5,2). The second pair fails the strict attempts limit and the third misses the score threshold.",
+            "prerequisites": [
+              "variable"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Writing procedures",
+        "level": 1,
+        "goal": "Trace repetition, reuse a function and work with a list.",
+        "cards": [
+          {
+            "id": "repeat",
+            "title": "Loops and termination",
+            "question": "How can a loop repeat useful work and eventually stop?",
+            "answer": "Use a stopping condition and ensure each iteration makes progress toward it.",
+            "explanation": "A loop checks a condition, executes a body and checks again. For a countdown, a nonnegative remaining count that strictly decreases bounds the number of steps.",
+            "example": "A robot simulation takes one step while its remaining step count is positive, then subtracts one.",
+            "exercise": "Start n at 3. While n > 0, print n and subtract 1. What prints? What if you omit the subtraction?",
+            "solution": "It prints 3, 2, 1 and stops at 0. Without the subtraction it keeps printing 3.",
+            "prerequisites": [
+              "branch"
+            ]
+          },
+          {
+            "id": "procedure",
+            "title": "Functions and return values",
+            "question": "How does a function let you reuse a calculation?",
+            "answer": "It names a procedure, receives inputs and can return a result to its caller.",
+            "explanation": "Each call supplies values for parameters. A returned value can feed another calculation without the caller knowing each internal step.",
+            "example": "A function double(x) returns 2 × x. A caller can use double(4) + 1 to obtain 9.",
+            "exercise": "Trace double(double(3) + 1). What is the input to the outer call?",
+            "solution": "The inner call returns 6. Adding one gives 7, so the outer call returns 14.",
+            "prerequisites": [
+              "variable"
+            ]
+          },
+          {
+            "id": "array",
+            "title": "Arrays and indexing",
+            "question": "How can a computer find one element without reading all preceding elements?",
+            "answer": "For equal-sized elements in contiguous memory, calculate its offset from the start.",
+            "explanation": "With indexing from zero, index i has i elements before it. Multiply i by the size of one element to get the byte offset.",
+            "example": "In [7, 4, 9], the element at index 1 is 4.",
+            "exercise": "Four-byte elements start at byte 100. Where does index 3 begin? What is the last valid index of a four-element array?",
+            "solution": "Index 3 begins at 100 + 3 × 4 = 112. Four positions have indices 0 through 3.",
+            "prerequisites": [
+              "variable"
+            ]
+          },
+          {
+            "id": "algo",
+            "title": "Algorithm",
+            "question": "What makes an algorithm distinct from a specific implementation?",
+            "answer": "An algorithm is a precise method for transforming inputs into desired outputs; an implementation expresses it in a particular runtime or language.",
+            "explanation": "Multiple programs can realize the same procedure. Reason about correctness, resources and assumptions separately from syntax.",
+            "example": "Binary search is independent of whether you write Python or C++.",
+            "exercise": "Outline a procedure to find the largest number in a nonempty list. Trace it on [4,7,2].",
+            "solution": "Keep the first value as the best so far. Replace it whenever a larger value appears. The best values are 4, 7, 7. Return 7.",
+            "prerequisites": [
+              "procedure",
+              "array"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Choosing data structures",
+        "level": 2,
+        "goal": "Compare the work and storage needed by different ways of finding data.",
+        "cards": [
+          {
+            "id": "search",
+            "title": "Binary search",
+            "question": "Why does comparing with the middle element discard half of a sorted list?",
+            "answer": "The order rules out one side of the middle value.",
+            "explanation": "Keep a candidate range that must contain the target if it exists. A smaller target can only lie to the left, and a larger one to the right. Stop when the range is empty or you find it.",
+            "example": "Searching for 8 in [2,4,6,8,10] starts at 6 and keeps only [8,10].",
+            "exercise": "Search [1,3,5,7,9,11,13] for 11. Which values do you compare?",
+            "solution": "Compare with 7. Keep [9,11,13]. Its middle is 11, so two comparisons suffice.",
+            "prerequisites": [
+              "algo",
+              "array"
+            ]
+          },
+          {
+            "id": "complexity",
+            "title": "Big-O notation",
+            "question": "Why is binary search O(log n)?",
+            "answer": "Each comparison removes roughly half the search space. After k steps about n/2ᵏ remain; reaching 1 requires k≈log₂n.",
+            "explanation": "Big-O describes an asymptotic upper bound, ignoring constants at scale. Actual performance also depends on overhead and memory.",
+            "example": "Searching a sorted array of 1024 elements uses about 10 halving steps.",
+            "exercise": "What happens to the number of halving steps if n doubles?",
+            "solution": "One extra halving turns 2n back into n. The original steps then finish the search, so doubling the size adds about one comparison.",
+            "prerequisites": [
+              "search",
+              "log"
+            ]
+          },
+          {
+            "id": "mapping",
+            "title": "Key-value lookups",
+            "question": "How can a dictionary quickly retrieve a value by name?",
+            "answer": "A hash table uses a repeatable rule to choose a storage bucket for each key.",
+            "explanation": "Different keys can land in the same bucket. Check the stored keys there to find the right one. With short buckets lookup is fast on average.",
+            "example": "An attendance list maps student IDs to names.",
+            "exercise": "Use the last decimal digit as a bucket number. Insert 12, 19 and 22. Which bucket holds 22 and what must you check?",
+            "solution": "Bucket 2 holds 12 and 22. Compare the full IDs inside the bucket so that 12 is never mistaken for 22.",
+            "prerequisites": [
+              "array"
+            ]
+          },
+          {
+            "id": "stack",
+            "title": "Stacks and queues",
+            "question": "Why does an undo button use a stack while a waiting line uses a queue?",
+            "answer": "A stack removes the most recent item first. A queue removes the oldest first.",
+            "explanation": "These rules preserve different meanings of order. Undo reverses dependencies, while a waiting line respects arrival time.",
+            "example": "Undo the most recent keystroke, but print the earliest submitted job first.",
+            "exercise": "Insert A, B and C in that order. Remove two values from a stack and then from a separate queue with the same contents.",
+            "solution": "The stack returns C then B. The queue returns A then B.",
+            "prerequisites": [
+              "array"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Running programs",
+        "level": 2,
+        "goal": "Explain how stored instructions share memory and avoid conflicting changes.",
+        "cards": [
+          {
+            "id": "memory",
+            "title": "Memory and storage",
+            "question": "What is the difference between RAM and persistent storage?",
+            "answer": "RAM is fast working memory, typically volatile; persistent storage retains data after power off.",
+            "explanation": "Programs need fast access to active instructions and data and durable storage for long-lived information. Caches exploit locality between these levels.",
+            "example": "A model's weights may be loaded from SSD into RAM or VRAM for inference.",
+            "exercise": "Why can a model stored on disk exceed usable GPU memory?",
+            "solution": "Disk capacity does not equal active memory capacity; weights, activations and runtime overhead need accessible memory."
+          },
+          {
+            "id": "process",
+            "title": "Processes and threads",
+            "question": "What does a thread share with other threads in its process?",
+            "answer": "Threads normally share process address space and resources but have their own execution stack and registers.",
+            "explanation": "A process provides isolation; threads allow multiple execution flows within one process. Shared state requires synchronization to prevent races.",
+            "example": "A web server may handle several requests concurrently.",
+            "exercise": "Two threads increment shared counter simultaneously. What can go wrong?",
+            "solution": "Both read the same old value and overwrite one another, losing an update.",
+            "prerequisites": [
+              "memory"
+            ]
+          },
+          {
+            "id": "race",
+            "title": "Race conditions",
+            "question": "How can two increments of a shared counter produce only one increase?",
+            "answer": "Both operations may read the same old value before either writes.",
+            "explanation": "A read, computation and write are separate steps unless protected as a unit. A lock around the entire update or an atomic increment prevents this lost update.",
+            "example": "Two workers count completed tasks using one shared number.",
+            "exercise": "The count is 7. Both workers read 7, then each writes its computed result. What is stored? What should be stored?",
+            "solution": "Both write 8, so the final value is 8. Serializing the increments lets the second worker read 8 and write 9.",
+            "prerequisites": [
+              "process"
+            ]
+          },
+          {
+            "id": "cache",
+            "title": "Caching",
+            "question": "Why does caching improve latency, and what new problem does it introduce?",
+            "answer": "It avoids recomputing or refetching frequently reused data, trading memory and consistency complexity for latency.",
+            "explanation": "A cache has a key, value, expiration and invalidation policy. Stale cached data may be wrong even if retrieval is fast.",
+            "example": "Price data can be cached briefly, but freshness requirements matter.",
+            "exercise": "What is a cache stampede?",
+            "solution": "Many requests concurrently miss an expired key and trigger the same expensive work.",
+            "prerequisites": [
+              "memory"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Reliable storage",
+        "level": 3,
+        "goal": "Follow one event through a database, a queue and a retry.",
+        "cards": [
+          {
+            "id": "database",
+            "title": "Indexes",
+            "question": "Why can a database index speed up reads but slow down writes?",
+            "answer": "It maintains auxiliary structures that locate relevant records without scanning everything; writes must maintain those structures.",
+            "explanation": "A table holds rows of related data. An index stores a searchable mapping from a value to matching rows, much like an index at the back of a book. Inserts and updates must maintain this extra structure.",
+            "example": "An index on (user_id, due_at) supports a user's review queue.",
+            "exercise": "Would an index on colour help much when almost every row is blue and you want every blue row? Explain.",
+            "solution": "The index still points to nearly the entire table. Reading rows directly in sequence may cost less than following those references.",
+            "prerequisites": [
+              "search"
+            ]
+          },
+          {
+            "id": "atomicity",
+            "title": "Atomic updates",
+            "question": "What should happen if a database saves a review but fails to update the card’s schedule in the same transaction?",
+            "answer": "An atomic transaction rolls back both changes on failure.",
+            "explanation": "The two writes describe one event. Committing only one leaves the history and the next due date inconsistent.",
+            "example": "A transfer between accounts requires a debit and a credit to succeed together.",
+            "exercise": "A transaction subtracts 4 from a balance of 10, then fails before crediting another balance of 3. Give both balances after rollback.",
+            "solution": "The original balances remain 10 and 3. No partial update survives.",
+            "prerequisites": [
+              "database"
+            ]
+          },
+          {
+            "id": "queue",
+            "title": "Message queues",
+            "question": "Why use a queue between services?",
+            "answer": "A queue decouples producers from consumers in time and helps buffer work and retries.",
+            "explanation": "Messages can be processed asynchronously. Delivery semantics matter: at-least-once delivery can duplicate work, requiring idempotent consumers.",
+            "example": "An upload pipeline queues image processing.",
+            "exercise": "A queue starts empty. Six jobs arrive in the first second while two finish. No more arrive. At two jobs per second, how long does the backlog take to clear?",
+            "solution": "Four jobs remain after the first second. At two per second the remaining work takes two more seconds.",
+            "prerequisites": [
+              "stack"
+            ]
+          },
+          {
+            "id": "idempotence",
+            "title": "Retrying writes",
+            "question": "How can a server accept a retry without counting the same event twice?",
+            "answer": "Give each intended operation a stable identifier and process it at most once.",
+            "explanation": "A response can be lost after a commit. Store the operation ID and result atomically with the change, then return the stored result on duplicate delivery.",
+            "example": "A client resends the same review ID after a timeout. A unique constraint prevents a second history entry.",
+            "exercise": "A counter starts at 5 and gets increment requests with IDs A, B, A and C. What is its final value with duplicate detection?",
+            "solution": "A, B and C are three distinct increments. The counter reaches 8.",
+            "prerequisites": [
+              "atomicity",
+              "queue"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Distributed systems",
+        "level": 3,
+        "goal": "Design a service that tolerates slow consumers and partial failures.",
+        "cards": [
+          {
+            "id": "replicas",
+            "title": "Replication and stale reads",
+            "question": "Why might a saved change briefly disappear on another device?",
+            "answer": "The second device may read from a replica that has yet to receive the update.",
+            "explanation": "Copying data to other machines improves availability. Asynchronous copying permits a delay between accepting a change and seeing it everywhere.",
+            "example": "A review saved on a phone appears on a laptop one second later.",
+            "exercise": "A primary saved version 8 while a replica still serves 7. Suggest one way to guarantee the reader sees at least version 8.",
+            "solution": "Send the reader to a primary that has version 8 or wait for a replica to reach the recorded version before reading.",
+            "prerequisites": [
+              "database"
+            ]
+          },
+          {
+            "id": "quorum",
+            "title": "Overlapping quorums",
+            "question": "Why must any two groups of three replicas out of five overlap?",
+            "answer": "Two disjoint groups would require at least six distinct replicas.",
+            "explanation": "For read size R and write size W among N fixed replicas, R + W > N forces an intersection. A system still needs version and conflict rules to interpret the responses.",
+            "example": "Writing to A, B, C and reading C, D, E includes C in both sets.",
+            "exercise": "Among seven replicas, a write reaches four. What is the smallest read size guaranteed to intersect it? Is one shared replica enough to order conflicting writes?",
+            "solution": "Read at least four because 4 + 4 > 7. Overlap alone does not establish an order. A protocol must resolve concurrent writes.",
+            "prerequisites": [
+              "replicas"
+            ]
+          },
+          {
+            "id": "backpressure",
+            "title": "Backpressure",
+            "question": "Why can buffering alone fail to handle sustained overload?",
+            "answer": "A queue keeps growing whenever arrivals exceed processing capacity over time.",
+            "explanation": "Each second adds the excess arrivals to the backlog. Bound the buffer and slow producers or reject excess work explicitly before memory runs out.",
+            "example": "A photo service receives 30 images per second but resizes only 20.",
+            "exercise": "Starting empty, how long until a 200-image waiting buffer fills at those rates? Suggest a sustainable rate.",
+            "solution": "The backlog grows by 10 per second, so the buffer fills in 20 seconds. Admit at most 20 per second on average, allowing headroom for variation.",
+            "prerequisites": [
+              "queue"
+            ]
+          },
+          {
+            "id": "cap-cs",
+            "title": "Project · Save a review once",
+            "question": "How would you prevent a repeated network request from scheduling a review twice?",
+            "answer": "Use a stable event ID, a uniqueness constraint and a transaction linking the event to the schedule update.",
+            "explanation": "The client can lose a response after the server commits. Reusing the original event ID lets the server distinguish a retry from a new attempt.",
+            "example": "A learner taps Good, the connection drops and the phone resends the same review.",
+            "exercise": "Sketch a transaction and a failure test. The card already has 5 attempts. Event X arrives twice and event Y once. What must be true at the end?",
+            "solution": "Insert each event ID once per learner and update the schedule only on a fresh insert, in one transaction. Simulate a lost response after X commits. After retry and Y there must be two new events and 7 attempts.",
+            "prerequisites": [
+              "idempotence",
+              "atomicity",
+              "race"
+            ]
+          }
+        ]
+      }
+    ],
+    "reading": {
+      "title": "Remzi and Andrea Arpaci-Dusseau · Operating Systems",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/"
+    }
+  },
+  {
+    "domain": "Networking",
+    "modules": [
+      {
+        "name": "Sending a message",
+        "level": 1,
+        "goal": "Trace a message between two devices on a local network.",
+        "cards": [
+          {
+            "id": "endpoints",
+            "title": "Devices and protocols",
+            "question": "What must two devices agree on to exchange a meaningful message?",
+            "answer": "They need shared rules for representing, sending and interpreting information.",
+            "explanation": "A sender turns information into signals. A receiver decodes them. A protocol defines the format, order and meaning of messages.",
+            "example": "A lamp flashing once for yes only works if both people know what a flash means and when to watch.",
+            "exercise": "Design a two-symbol code for a door being open or closed. Why might silence be a bad code for closed?",
+            "solution": "Send one pulse for open and two for closed in agreed time slots. Silence can then indicate a missing message rather than a door state."
+          },
+          {
+            "id": "link",
+            "title": "Links and data rates",
+            "question": "What does a link speed of 1,000 bits per second mean?",
+            "answer": "Under the stated conditions the link can transmit 1,000 binary digits in one second.",
+            "explanation": "A link is one connection between neighbouring devices. Transmission time equals bits divided by bits per second. One byte contains eight bits.",
+            "example": "A 125-byte message takes one second to transmit at 1,000 bits/s before overhead.",
+            "exercise": "Convert 500 bytes to bits and find the transmission time at 2,000 bits/s.",
+            "solution": "500 × 8 = 4,000 bits. Dividing by 2,000 bits/s gives 2 seconds, excluding other delays.",
+            "prerequisites": [
+              "endpoints",
+              "binary"
+            ]
+          },
+          {
+            "id": "packet",
+            "title": "Packets",
+            "question": "Why is data on a network often divided into packets?",
+            "answer": "Packetization lets many flows share links and allows forwarding of bounded data units.",
+            "explanation": "A packet carries headers and payload. Independent packets can experience different delays or loss; higher layers provide required ordering/reliability.",
+            "example": "A webpage crosses several networks as many packets.",
+            "exercise": "Does packet switching guarantee delivery and ordering?",
+            "solution": "No. Those guarantees depend on protocols above the network layer.",
+            "prerequisites": [
+              "link"
+            ]
+          },
+          {
+            "id": "switch",
+            "title": "Switches and local addresses",
+            "question": "How does an Ethernet switch learn which port leads to a device?",
+            "answer": "It observes the source address of incoming frames and records the arrival port.",
+            "explanation": "A frame wraps data for one local link. The switch learns local hardware addresses called MAC addresses, then uses the destination address to forward later frames.",
+            "example": "A frame from a printer arrives on port 3. A later frame addressed to that printer can be sent to port 3.",
+            "exercise": "A switch sees source A on port 1 and source B on port 4. B sends to A. Where should the switch forward it?",
+            "solution": "Look up the destination A. Its learned port is 1, so send the frame there.",
+            "prerequisites": [
+              "packet"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Finding the destination",
+        "level": 1,
+        "goal": "Follow an address through a local network, a router and a name lookup.",
+        "cards": [
+          {
+            "id": "ip",
+            "title": "Internet addresses",
+            "question": "Why can a message keep its destination IP address while its local frame changes?",
+            "answer": "The IP address identifies the network destination. Each frame is addressed to a neighbour for one hop.",
+            "explanation": "A router removes the incoming link envelope, chooses a next hop from the IP destination and builds a new link envelope. Without translation the final IP destination stays the same.",
+            "example": "A laptop sends a frame to its home router carrying a packet for a distant server.",
+            "exercise": "The path is laptop → router → directly connected server. Name the frame destination and IP destination on each hop without address translation.",
+            "solution": "First frame goes to the router, second to the server. Both packets name the server as their IP destination.",
+            "prerequisites": [
+              "switch"
+            ]
+          },
+          {
+            "id": "subnet",
+            "title": "Network prefixes",
+            "question": "What does /24 mean in an IPv4 network address?",
+            "answer": "The first 24 of 32 bits identify the network prefix.",
+            "explanation": "IPv4 uses four eight-bit numbers. A /24 fixes the first three and leaves eight variable bits. Matching a prefix helps decide which destinations are on the local link.",
+            "example": "192.0.2.4 and 192.0.2.18 belong to 192.0.2.0/24.",
+            "exercise": "Does 192.0.3.4 share that /24? How many address patterns are inside one /24?",
+            "solution": "The third number differs, so it lies outside. Eight remaining bits give 2⁸ = 256 patterns, including reserved addresses.",
+            "prerequisites": [
+              "ip"
+            ]
+          },
+          {
+            "id": "routing",
+            "title": "Routers and gateways",
+            "question": "What does a host do when the destination lies outside its local network?",
+            "answer": "It sends the packet to a suitable next-hop router, often its default gateway.",
+            "explanation": "A forwarding table maps destination prefixes to next hops. A default entry covers destinations without a more specific match. Each router makes another local decision.",
+            "example": "A home gateway carries traffic from a local Wi-Fi network toward the internet.",
+            "exercise": "A laptop has a direct route for 192.0.2.0/24 and a default gateway. Which route handles 192.0.2.40 and 198.51.100.8?",
+            "solution": "The first matches the connected /24 and stays local. The second has no more specific match, so it goes to the gateway.",
+            "prerequisites": [
+              "subnet"
+            ]
+          },
+          {
+            "id": "dns",
+            "title": "DNS",
+            "question": "What happens when you enter a website hostname?",
+            "answer": "DNS resolves the hostname to records (often IP addresses), then the client can connect to the selected service.",
+            "explanation": "A resolver looks for a stored answer. If needed it follows referrals from the root to a domain's authoritative server. A record's time to live (TTL) tells a cache how long it may normally reuse that answer.",
+            "example": "anki.ihusam.tech can be a CNAME pointing to a hosted service.",
+            "exercise": "Why can a DNS change take time to be observed everywhere?",
+            "solution": "Resolvers may retain old records until TTL expires.",
+            "diagram": "dns",
+            "prerequisites": [
+              "routing"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Apps and connections",
+        "level": 2,
+        "goal": "Separate network delivery from the conversation between applications.",
+        "cards": [
+          {
+            "id": "ports",
+            "title": "Ports and sockets",
+            "question": "How can one device receive messages for several services at once?",
+            "answer": "Transport protocols use port numbers to help deliver data to the right socket.",
+            "explanation": "An IP address helps reach a host. A port helps its operating system choose an application endpoint. TCP connections also distinguish peer addresses and ports.",
+            "example": "Two browser tabs can use separate local ports while both connect to the same server port 443.",
+            "exercise": "Connections share both IP addresses and the server port but use client ports 51000 and 51001. How can replies be told apart?",
+            "solution": "The reply destination ports differ. Together with the IP addresses and server port, they identify separate TCP connections.",
+            "prerequisites": [
+              "ip"
+            ]
+          },
+          {
+            "id": "tcpudp",
+            "title": "TCP versus UDP",
+            "question": "How do TCP and UDP differ at first principles?",
+            "answer": "TCP offers a reliable ordered byte stream with congestion and flow control; UDP sends independent datagrams without those guarantees.",
+            "explanation": "TCP uses connection state, sequence numbers, acknowledgments and retransmission. UDP leaves ordering/reliability to the application when needed.",
+            "example": "Web traffic often uses TCP or QUIC over UDP; real-time apps may choose datagrams.",
+            "exercise": "Why can retransmission increase latency?",
+            "solution": "A receiver may wait for missing data; recovering it requires extra time.",
+            "prerequisites": [
+              "ports",
+              "packet"
+            ]
+          },
+          {
+            "id": "http",
+            "title": "HTTP",
+            "question": "What does an HTTP request contain?",
+            "answer": "A method, target, headers, and optionally a body. The server returns a response status, headers and optional body.",
+            "explanation": "HTTP defines application semantics independently of the underlying transport version. GET retrieves a representation; POST submits data for processing.",
+            "example": "GET /api/learning loads reviews; POST /api/learning records a rating.",
+            "exercise": "Why shouldn't a GET endpoint mutate data?",
+            "solution": "GET is defined as safe; caching, prefetching and retries may trigger unexpected mutations.",
+            "prerequisites": [
+              "tcpudp"
+            ]
+          },
+          {
+            "id": "tls",
+            "title": "TLS",
+            "question": "What does TLS protect, and what doesn't it protect?",
+            "answer": "TLS protects confidentiality and integrity in transit and authenticates the peer according to certificate validation.",
+            "explanation": "A handshake establishes shared encryption keys; certificate checks help confirm server identity. Endpoints can still see plaintext and application bugs remain possible.",
+            "example": "HTTPS is HTTP carried over TLS.",
+            "exercise": "Does HTTPS guarantee a site is trustworthy?",
+            "solution": "No. It protects the connection to the authenticated site, not the site's business behavior.",
+            "prerequisites": [
+              "http"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Time and throughput",
+        "level": 2,
+        "goal": "Estimate the time a transfer takes and explain a slow connection.",
+        "cards": [
+          {
+            "id": "latency-bandwidth",
+            "title": "Latency and bandwidth",
+            "question": "Why can a faster link make little difference to the time taken by a tiny request?",
+            "answer": "The time to travel to the peer and back can dominate the time spent transferring bytes.",
+            "explanation": "A simple model for a response on an open connection is one round trip plus payload bits divided by throughput. It assumes negligible server work and no competing traffic.",
+            "example": "A 1,000-bit reply at 1 megabit per second needs 1 millisecond of transfer time on top of the round trip.",
+            "exercise": "Estimate the time to receive 2 megabits at 10 megabits per second with a 50 ms round trip.",
+            "solution": "Transfer takes 2/10 = 0.2 seconds. Add 50 ms for an estimated total of 250 ms.",
+            "prerequisites": [
+              "packet",
+              "rate"
+            ]
+          },
+          {
+            "id": "serial-roundtrips",
+            "title": "Sequential requests",
+            "question": "Why can independent requests finish sooner when sent together?",
+            "answer": "Their waiting times can overlap when the link and server have enough capacity.",
+            "explanation": "A dependent request must wait for an earlier result. Independent requests can be in flight at the same time, so the slowest dependency chain sets the lower bound.",
+            "example": "A profile and preferences can load together when both use the same known user ID.",
+            "exercise": "Requests A and B take 70 and 90 ms. C takes 30 ms and requires both. With no contention, compare parallel A and B with doing all three in sequence.",
+            "solution": "Parallel takes max(70, 90) + 30 = 120 ms. Sequential takes 70 + 90 + 30 = 190 ms.",
+            "prerequisites": [
+              "latency-bandwidth",
+              "http"
+            ]
+          },
+          {
+            "id": "loss-net",
+            "title": "Loss and retransmission",
+            "question": "Why can losing one segment delay the use of later bytes in TCP?",
+            "answer": "TCP delivers an ordered byte stream. A gap must be filled before later bytes can be delivered in sequence.",
+            "explanation": "The receiver can hold later bytes while the sender detects missing data and retransmits it. Recovery adds delay even on a high-capacity link.",
+            "example": "Bytes 1–100 and 201–300 arrive, but the middle range is missing.",
+            "exercise": "Which bytes can the application receive immediately? What happens when 101–200 arrive?",
+            "solution": "The contiguous prefix is 1–100. Once the gap is filled, 101–300 can be delivered in order.",
+            "prerequisites": [
+              "tcpudp"
+            ]
+          },
+          {
+            "id": "window",
+            "title": "Data in flight",
+            "question": "How much data must be in flight to keep a link busy while waiting for acknowledgements?",
+            "answer": "Approximately the bottleneck rate multiplied by the round-trip time.",
+            "explanation": "If the sender runs out of permitted outstanding data before feedback returns, it pauses. The bandwidth-delay product estimates the outstanding data needed to avoid the pause.",
+            "example": "At 8 megabits/s and 0.1 seconds, the path holds about 0.8 megabits, or 100,000 bytes.",
+            "exercise": "At 20 megabits/s and 50 ms round trip, estimate the required window in bytes, ignoring overhead.",
+            "solution": "20,000,000 × 0.05 = 1,000,000 bits. Divide by 8 for 125,000 bytes.",
+            "prerequisites": [
+              "latency-bandwidth"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Networks under load",
+        "level": 3,
+        "goal": "Reason about congestion, translation and routing constraints.",
+        "cards": [
+          {
+            "id": "congestion",
+            "title": "Congestion and queues",
+            "question": "Why can sending more traffic make every request slower?",
+            "answer": "Packets wait when their arrival rate exceeds the outgoing link's service rate.",
+            "explanation": "A finite queue absorbs short bursts. Sustained excess fills it and may cause drops. Congestion control adjusts sending to the path, while flow control respects receiver capacity.",
+            "example": "A busy router receives 1,200 packets/s but can forward only 1,000 packets/s of that size.",
+            "exercise": "Starting empty, how long to fill 400 waiting places at those rates? How long will a packet behind 300 others wait?",
+            "solution": "The backlog grows at 200 packets/s, filling in 2 s. Serving 300 at 1,000/s takes about 0.3 s.",
+            "prerequisites": [
+              "window"
+            ]
+          },
+          {
+            "id": "nat",
+            "title": "Address and port translation",
+            "question": "How can several devices share one public IPv4 address?",
+            "answer": "A gateway can map different internal connections to distinct external port numbers.",
+            "explanation": "For an outbound connection the gateway rewrites the source address and often its port. It stores a mapping so replies can return to the correct internal endpoint.",
+            "example": "Two laptops contact the same site. The gateway uses external ports 40001 and 40002.",
+            "exercise": "Laptop A maps to 40001 and B to 40002 for the same remote endpoint. Where does a reply to 40002 go? What if the mapping expired?",
+            "solution": "It goes to B while the mapping exists. After expiry the gateway lacks that return association and may drop the reply.",
+            "prerequisites": [
+              "ports",
+              "routing"
+            ]
+          },
+          {
+            "id": "mtu",
+            "title": "Packet size limits",
+            "question": "What limits how much application data can fit in one unfragmented packet along a path?",
+            "answer": "The smallest link maximum transmission unit on the path, minus the headers carried within it.",
+            "explanation": "Each link limits the network packet size it can transport. Headers consume some of that budget. A sender can divide a stream into smaller segments.",
+            "example": "An IP packet budget of 1,500 bytes with 40 bytes of combined headers leaves 1,460 bytes.",
+            "exercise": "A path has MTUs 1,500, 1,280 and 1,400 bytes. With 60 bytes of headers, what payload fits? How many segments carry 2,500 bytes?",
+            "solution": "The minimum is 1,280. Payload is 1,220. Two carry 2,440, leaving 60 bytes for a third segment.",
+            "prerequisites": [
+              "packet"
+            ]
+          },
+          {
+            "id": "prefix",
+            "title": "Longest-prefix matching",
+            "question": "Which route wins when several installed prefixes match one IP destination?",
+            "answer": "Use the matching route with the longest prefix.",
+            "explanation": "A longer prefix fixes more leading bits and describes a narrower destination set. This permits a general route and an exception for a smaller network.",
+            "example": "A /24 can direct traffic differently from the enclosing /16.",
+            "exercise": "Routes are default via A, 10.2.0.0/16 via B and 10.2.3.0/24 via C. Route 10.2.3.9, 10.2.8.1 and 10.4.1.1.",
+            "solution": "The first matches the /24 and goes to C. The second matches the /16 and goes to B. The last uses A.",
+            "prerequisites": [
+              "routing"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Resilient services",
+        "level": 3,
+        "goal": "Estimate service capacity and test how failures affect users.",
+        "cards": [
+          {
+            "id": "balance",
+            "title": "Load balancing",
+            "question": "When does taking turns across servers lead to uneven work?",
+            "answer": "Servers may have different capacities or requests may take different amounts of time.",
+            "explanation": "A round-robin policy balances counts. Weighted routing can allocate more requests to faster machines when requests have similar cost.",
+            "example": "One server handles twice as many equal requests per second as another.",
+            "exercise": "Split 90 similar requests per second between servers with capacities 80 and 40 per second at equal utilization.",
+            "solution": "Allocate in a 2 to 1 ratio. Send 60 and 30 per second. Each uses 75% of capacity.",
+            "prerequisites": [
+              "latency-bandwidth"
+            ]
+          },
+          {
+            "id": "health",
+            "title": "Health checks",
+            "question": "Why might a running process be unable to serve requests?",
+            "answer": "Its dependencies or initialization may be unavailable even while it runs.",
+            "explanation": "A liveness signal checks that the program is alive. A readiness signal indicates whether it should receive traffic. Route only to ready instances.",
+            "example": "A study service starts before its library connection is ready.",
+            "exercise": "A process answers a basic ping but cannot read cards. Should a load balancer send study requests to it? What should change?",
+            "solution": "Keep it out of rotation until a readiness check confirms it can serve cards. A successful ping alone cannot demonstrate that.",
+            "prerequisites": [
+              "http"
+            ]
+          },
+          {
+            "id": "failover",
+            "title": "Failover capacity",
+            "question": "What capacity remains when one of several identical servers fails?",
+            "answer": "Multiply the number of surviving servers by the sustainable rate of one.",
+            "explanation": "Redirection only works if surviving machines have spare capacity. Excess demand otherwise builds queues, increasing timeouts and retries.",
+            "example": "Four servers at 50 requests/s each have 150 requests/s of capacity after one fails.",
+            "exercise": "Demand is 170 requests/s. How many 50 requests/s servers are needed to survive one loss at that rate?",
+            "solution": "Four must survive because three provide only 150. Start with at least five so four remain, offering 200 requests/s.",
+            "prerequisites": [
+              "balance",
+              "health"
+            ]
+          },
+          {
+            "id": "cap-net",
+            "title": "Project · Explain a slow page",
+            "question": "How can you separate waiting for round trips from transferring bytes?",
+            "answer": "Sketch the dependent requests and add round-trip delays along the longest chain to the transfer time.",
+            "explanation": "For a simplified existing connection, assume no loss, server processing or overhead. Total bytes share the bottleneck even when independent requests overlap.",
+            "example": "A page first loads a document and then requests images whose URLs appear in it.",
+            "exercise": "One document and three independent images total 1 MB. RTT is 100 ms and throughput 10 MB/s. Compare four serial requests with parallel image requests after the document.",
+            "solution": "Transfer takes 0.1 s. Serial time is 4 × 0.1 + 0.1 = 0.5 s. Parallel images reduce waiting to two rounds, giving 0.3 s. Record a timing trace to test the assumptions.",
+            "prerequisites": [
+              "serial-roundtrips",
+              "latency-bandwidth"
+            ]
+          }
+        ]
+      }
+    ],
+    "reading": {
+      "title": "IETF · TCP specification",
+      "url": "https://www.rfc-editor.org/rfc/rfc9293.html"
+    }
+  },
+  {
+    "domain": "Physics",
+    "modules": [
+      {
+        "name": "Measuring the world",
+        "level": 1,
+        "goal": "Describe a motion with a reference point, numbers and units.",
+        "cards": [
+          {
+            "id": "measure",
+            "title": "Measurement and resolution",
+            "question": "What makes a measured length more useful than saying something is long?",
+            "answer": "A measurement compares the length with a repeatable unit and tells us how finely it was read.",
+            "explanation": "A ruler marked in millimetres distinguishes smaller changes than one marked in centimetres. Reporting extra digits cannot create extra information.",
+            "example": "The same pencil is 15 cm or 150 mm because each centimetre contains ten millimetres.",
+            "exercise": "A rod begins at the 2 cm mark and ends at 9 cm. Find its length in centimetres and millimetres.",
+            "solution": "Subtract the starting mark. The length is 9 − 2 = 7 cm, or 70 mm."
+          },
+          {
+            "id": "units",
+            "title": "Units and dimensions",
+            "question": "Why should you check the dimensions of an equation?",
+            "answer": "Terms being added or equated must have compatible dimensions; a dimensional check catches many errors.",
+            "explanation": "Units express measurement conventions. Dimensions represent underlying quantities such as length, time and mass.",
+            "example": "Distance has the dimension of length. Dividing distance by time gives speed in units such as metres per second.",
+            "exercise": "Check whether distance = velocity × time² is dimensionally valid.",
+            "solution": "No: velocity×time² has length×time, not length.",
+            "prerequisites": [
+              "measure"
+            ]
+          },
+          {
+            "id": "position",
+            "title": "Position and displacement",
+            "question": "How can you walk several metres and finish with zero displacement?",
+            "answer": "Displacement compares final and initial positions. Distance adds every part of the route.",
+            "explanation": "Choose a reference point and a positive direction. Subtract the starting coordinate from the final coordinate. Reversing motion changes the sign of the next contribution.",
+            "example": "Walking 3 m east then 3 m west covers 6 m and returns to the start.",
+            "exercise": "Start at x = 2 m, walk to 9 m, then return to 5 m. Find distance and displacement.",
+            "solution": "The two lengths are 7 m and 4 m, totalling 11 m. Displacement is 5 − 2 = +3 m.",
+            "prerequisites": [
+              "measure"
+            ]
+          },
+          {
+            "id": "speed",
+            "title": "Speed and velocity",
+            "question": "What distinguishes average speed from average velocity?",
+            "answer": "Divide distance by time for speed and displacement by time for velocity.",
+            "explanation": "Speed records how quickly the path is covered. Velocity also records direction. A round trip can have positive average speed and zero average velocity.",
+            "example": "Moving 10 m east in 5 s gives an average velocity of 2 m/s east.",
+            "exercise": "Go 8 m east and 2 m west in 5 s. Find average speed and average velocity.",
+            "solution": "Speed is (8+2)/5 = 2 m/s. Taking east positive gives velocity (8−2)/5 = 1.2 m/s east.",
+            "prerequisites": [
+              "position"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Forces and motion",
+        "level": 1,
+        "goal": "Predict how a net force changes motion.",
+        "cards": [
+          {
+            "id": "accel",
+            "title": "Acceleration",
+            "question": "How can something accelerate while its speed stays constant?",
+            "answer": "Acceleration measures change in velocity, including changes in direction.",
+            "explanation": "Average acceleration is final velocity minus initial velocity divided by elapsed time. Its unit is metres per second per second.",
+            "example": "A runner turning a bend changes direction at constant speed.",
+            "exercise": "A cart moving at +6 m/s ends at −2 m/s after 4 s. Find average acceleration.",
+            "solution": "The velocity change is −2−6 = −8 m/s. Divide by 4 s for −2 m/s².",
+            "prerequisites": [
+              "speed"
+            ]
+          },
+          {
+            "id": "inertia",
+            "title": "Inertia and balanced forces",
+            "question": "What motion continues if all forces on an object balance?",
+            "answer": "In an inertial frame the object keeps its current velocity.",
+            "explanation": "Forces are pushes or pulls with direction. Equal opposing forces on one object cancel in their sum. Without a net force, velocity cannot change.",
+            "example": "A puck on nearly frictionless ice glides a long way after the stick loses contact.",
+            "exercise": "A glider moves at 3 m/s with zero net force for 4 s. How far does it travel? Would it stop by itself?",
+            "solution": "It continues at 3 m/s and travels 12 m. Stopping would require a change in velocity and thus a net force.",
+            "prerequisites": [
+              "accel"
+            ]
+          },
+          {
+            "id": "newton",
+            "title": "Forces and motion",
+            "question": "What does Newton's second law tell us?",
+            "answer": "For constant mass in an inertial frame, net force equals mass times acceleration: F=ma.",
+            "explanation": "A force changes velocity. For the same net force, twice the mass gives half the acceleration. Opposing forces subtract when choosing a positive direction.",
+            "example": "A 2 kg cart with net 6 N accelerates at 3 m/s².",
+            "exercise": "Find acceleration of a 4 kg object acted on by 20 N forward and 8 N backward.",
+            "solution": "Take forward as positive. The net force is 20−8 = 12 N. Divide by 4 kg to obtain 3 m/s² forward.",
+            "prerequisites": [
+              "inertia"
+            ]
+          },
+          {
+            "id": "friction",
+            "title": "Static and sliding friction",
+            "question": "Why can a box stay still as you gradually push harder?",
+            "answer": "Static friction adjusts to balance the tangential push up to a limit.",
+            "explanation": "For a simple dry-contact model the maximum static friction equals the static coefficient times the normal support force. Once sliding begins a different coefficient can apply.",
+            "example": "If the surface can supply up to 12 N of static friction, a 5 N push can be balanced by 5 N.",
+            "exercise": "A level surface supports a box with 40 N. The static coefficient is 0.3. Compare horizontal pushes of 8 N and 15 N.",
+            "solution": "The limit is 0.3 × 40 = 12 N. Static friction matches 8 N but cannot balance 15 N. Sliding begins in the second case.",
+            "prerequisites": [
+              "newton"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Energy and momentum",
+        "level": 2,
+        "goal": "Relate force to work, transfer rate, impulse and turning effects.",
+        "cards": [
+          {
+            "id": "energy",
+            "title": "Work and energy",
+            "question": "What is mechanical work, and when is it zero?",
+            "answer": "For constant force, W=F·d. Only the force component along displacement does work.",
+            "explanation": "Energy transfer can change kinetic or potential energy. A perpendicular force or zero displacement contributes zero work.",
+            "example": "Holding a stationary heavy object involves biological effort, but zero mechanical work on the object.",
+            "exercise": "A 10 N force acts on a box moving 3 m at an angle of 60° to the force. Given cos 60° = 0.5, find the work done by this force.",
+            "solution": "Only 10 × 0.5 = 5 N acts along the displacement. Work is 5 N × 3 m = 15 J.",
+            "prerequisites": [
+              "newton",
+              "trig"
+            ]
+          },
+          {
+            "id": "power",
+            "title": "Energy and power",
+            "question": "How can two machines do the same work at different power levels?",
+            "answer": "Power is the rate of energy transfer. The faster machine transfers the same energy in less time.",
+            "explanation": "Average power equals work divided by duration. One watt means one joule per second. Lifting a mass m through height h adds gravitational energy mgh near Earth.",
+            "example": "Lifting 1 kg by 2 m adds about 19.6 J using g = 9.8 m/s².",
+            "exercise": "An ideal hoist lifts 5 kg through 3 m in 2 s. Use g = 10 m/s². What work and average power are required?",
+            "solution": "Work = 5 × 10 × 3 = 150 J. Average power = 150/2 = 75 W.",
+            "prerequisites": [
+              "energy"
+            ]
+          },
+          {
+            "id": "momentum",
+            "title": "Momentum and impulse",
+            "question": "How can the same force cause a larger change in momentum?",
+            "answer": "Apply the same net force in the same direction for longer. For constant force, impulse equals force times elapsed time.",
+            "explanation": "Net force is the rate of change of momentum. Its integral over time gives the total change in momentum.",
+            "example": "A cart pushed with 2 N for 3 seconds gains 6 kg·m/s of momentum along the push.",
+            "exercise": "A 2 kg cart starts at rest. A constant horizontal net force of 6 N acts for 4 seconds. Find its final speed.",
+            "solution": "Impulse is 24 N·s. Divide the final momentum of 24 kg·m/s by 2 kg to get 12 m/s.",
+            "prerequisites": [
+              "newton"
+            ]
+          },
+          {
+            "id": "levers",
+            "title": "Torque and leverage",
+            "question": "Why is a door easier to open when you push near the handle?",
+            "answer": "A larger perpendicular distance from the hinge to the force’s line of action gives a larger torque for the same force.",
+            "explanation": "Torque magnitude equals force times perpendicular distance to the axis. A force aimed directly at the hinge has zero lever arm.",
+            "example": "A perpendicular push of 10 N at 0.8 m produces 8 N·m of torque.",
+            "exercise": "What perpendicular force produces the same 8 N·m when applied 0.2 m from the hinge?",
+            "solution": "Divide torque by distance. 8 N·m / 0.2 m = 40 N.",
+            "prerequisites": [
+              "newton",
+              "units"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Electric circuits",
+        "level": 2,
+        "goal": "Track charge, energy and resistance around a simple circuit.",
+        "cards": [
+          {
+            "id": "charge",
+            "title": "Charge and current",
+            "question": "What flows when an electric current passes a point?",
+            "answer": "Current measures the net electric charge crossing a section per unit time.",
+            "explanation": "Charge is measured in coulombs. One ampere is one coulomb per second. Charge is conserved, so steady current entering a junction must leave it.",
+            "example": "A steady 2 A current transfers 6 coulombs in 3 seconds.",
+            "exercise": "A junction receives 4 A. One branch carries away 1.5 A. Find current and charge through the other branch over 2 s.",
+            "solution": "The other current is 4−1.5 = 2.5 A. Charge is 2.5 × 2 = 5 C.",
+            "prerequisites": [
+              "units"
+            ]
+          },
+          {
+            "id": "voltage",
+            "title": "Voltage as energy per charge",
+            "question": "What does a potential difference of one volt mean?",
+            "answer": "The electric potential energy changes by one joule per coulomb of charge.",
+            "explanation": "Voltage compares two points. Multiplying a voltage drop by the positive charge that crosses it gives the energy transferred to the component.",
+            "example": "An ideal 3 V source supplies 3 J of energy per coulomb moving through the source.",
+            "exercise": "A component has a 6 V drop and carries 2 C in 4 seconds. Find energy transferred and average power.",
+            "solution": "Energy is 6 × 2 = 12 J. Power is 12/4 = 3 W.",
+            "prerequisites": [
+              "charge",
+              "energy"
+            ]
+          },
+          {
+            "id": "ohm",
+            "title": "Ohm's law and power",
+            "question": "How are voltage, current, resistance and power related for an ohmic resistor?",
+            "answer": "V=IR, P=VI=I²R=V²/R.",
+            "explanation": "Voltage is potential difference, current is charge flow per time, resistance relates them for ohmic devices. Electrical power is energy transfer per time.",
+            "example": "A 5 V supply across 100 Ω produces 0.05 A.",
+            "exercise": "For a 100 Ω resistor across 5 V calculate power.",
+            "solution": "Use P = V²/R. The resistor transforms 5²/100 = 0.25 joules of electrical energy per second, or 0.25 W.",
+            "prerequisites": [
+              "charge",
+              "voltage"
+            ]
+          },
+          {
+            "id": "series",
+            "title": "Series and parallel resistors",
+            "question": "Why does adding a parallel path lower equivalent resistance?",
+            "answer": "At the same voltage, another conducting path allows more total current.",
+            "explanation": "Series components share current and their voltage drops add, so resistances add. Parallel components share voltage and their currents add, so reciprocal resistances add.",
+            "example": "Two identical resistors in series double resistance. In parallel they halve it.",
+            "exercise": "In an ideal circuit, compare two 6 Ω resistors in series and parallel across 12 V. Find both total currents.",
+            "solution": "Series resistance is 12 Ω, giving 1 A. Parallel resistance is 3 Ω, giving 4 A total or 2 A per branch.",
+            "prerequisites": [
+              "ohm"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Oscillations and waves",
+        "level": 3,
+        "goal": "Explain repeating motion, propagation and superposition.",
+        "cards": [
+          {
+            "id": "spring",
+            "title": "Restoring forces",
+            "question": "What makes a stretched ideal spring pull back toward equilibrium?",
+            "answer": "Its restoring force points opposite the displacement and grows with its magnitude.",
+            "explanation": "For small displacements, F = −kx. The positive constant k measures stiffness. The work of stretching from rest is the triangular area under the force-versus-distance graph.",
+            "example": "With k = 100 N/m, stretching by 0.1 m requires a final holding force of 10 N.",
+            "exercise": "A spring with k = 50 N/m is displaced +0.2 m. Find restoring force and stored energy.",
+            "solution": "F = −50 × 0.2 = −10 N. Energy is ½ × 10 × 0.2 = 1 J.",
+            "prerequisites": [
+              "energy"
+            ]
+          },
+          {
+            "id": "oscillate",
+            "title": "Period and frequency",
+            "question": "Why does a mass on a spring pass through its equilibrium instead of stopping there?",
+            "answer": "Its speed is greatest there in ideal motion, even though the net force is zero at that instant.",
+            "explanation": "Stored energy becomes kinetic energy on the way in. Inertia carries the mass past equilibrium. One cycle takes period T and frequency is 1/T.",
+            "example": "A mass completing two cycles per second has a period of 0.5 s.",
+            "exercise": "A mass completes 15 cycles in 6 s. Find frequency and period. Where is the speed zero?",
+            "solution": "Frequency is 15/6 = 2.5 Hz. Period is 0.4 s. Speed is zero at each extreme where direction reverses.",
+            "prerequisites": [
+              "spring",
+              "inertia"
+            ]
+          },
+          {
+            "id": "wave",
+            "title": "Wave speed",
+            "question": "Why is the speed of a periodic travelling wave frequency times wavelength?",
+            "answer": "One cycle advances the repeating pattern by one wavelength.",
+            "explanation": "A crest travels distance λ during one period T. Dividing by T gives speed λ/T = fλ. The material itself can oscillate locally.",
+            "example": "A rope wave with 2 m between crests and three crests passing per second travels at 6 m/s.",
+            "exercise": "A wave travels at 12 m/s and has frequency 4 Hz. If speed stays fixed and frequency doubles, what happens to wavelength?",
+            "solution": "Initially 12/4 = 3 m. At 8 Hz it is 12/8 = 1.5 m. Wavelength halves.",
+            "prerequisites": [
+              "oscillate"
+            ]
+          },
+          {
+            "id": "interference",
+            "title": "Superposition and interference",
+            "question": "Why can two waves make a quiet spot?",
+            "answer": "In a linear medium their displacements add with their signs, so opposite contributions can cancel.",
+            "explanation": "For equal sinusoidal waves in phase, peaks coincide and amplitude doubles. A half-cycle offset puts a peak against a trough.",
+            "example": "Two identical waves launched in phase can arrive half a wavelength apart in path length and cancel at a point.",
+            "exercise": "Two coherent in-phase sources have wavelength 0.8 m and equal received amplitudes. Compare path differences 0.4 m and 0.8 m.",
+            "solution": "0.4 m is half a cycle, giving destructive interference. 0.8 m is a full cycle, giving constructive interference.",
+            "prerequisites": [
+              "wave"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Fields and energy transfer",
+        "level": 3,
+        "goal": "Balance energy in a generator and account for losses.",
+        "cards": [
+          {
+            "id": "fields",
+            "title": "Magnetic flux",
+            "question": "Why does turning a loop in a steady magnetic field change the flux through it?",
+            "answer": "Flux depends on how much field passes through the face of the loop.",
+            "explanation": "For a uniform field and a flat loop, flux = BA cos θ. B is field strength, A is area and θ is the angle to the perpendicular direction of the face.",
+            "example": "A field perpendicular to a loop gives maximum flux magnitude. A field parallel to the face gives zero.",
+            "exercise": "B = 0.5 tesla and A = 0.2 m². Find flux at θ = 0° and at 60°.",
+            "solution": "At zero degrees flux is 0.5 × 0.2 = 0.1 weber. At 60° multiply by 0.5 to obtain 0.05 weber.",
+            "prerequisites": [
+              "trig"
+            ]
+          },
+          {
+            "id": "induction",
+            "title": "Electromagnetic induction",
+            "question": "How can motion in a steady magnetic field produce a voltage?",
+            "answer": "Changing the flux through a loop induces an electromotive force.",
+            "explanation": "The average induced voltage magnitude for N identical turns is N times absolute flux change per turn divided by elapsed time. The induced current in a closed circuit opposes the change in flux.",
+            "example": "Rotating a generator coil changes its angle to the field even when the field stays steady.",
+            "exercise": "A 20-turn coil changes flux per turn from 0.03 to 0.01 weber in 0.1 s. Find the average induced voltage magnitude.",
+            "solution": "20 × (0.03−0.01)/0.1 = 4 V. Once flux is constant the induced voltage from this mechanism is zero.",
+            "prerequisites": [
+              "fields",
+              "voltage"
+            ]
+          },
+          {
+            "id": "heat",
+            "title": "Heating and efficiency",
+            "question": "Where does the input energy go if a motor produces less mechanical work than the electrical energy it receives?",
+            "answer": "The balance becomes other forms such as thermal energy or sound, or changes stored energy.",
+            "explanation": "At steady operation, divide useful output energy by input energy for efficiency. If all waste heat enters one body with constant specific heat c, its temperature rise is Q/(mc).",
+            "example": "A 100 J input producing 80 J of useful work leaves 20 J for other transfers.",
+            "exercise": "A device releases 600 J into 0.5 kg of material with c = 400 J/(kg·°C). Find the rise if no heat escapes.",
+            "solution": "Temperature rise is 600/(0.5 × 400) = 3°C. The larger the heat capacity, the smaller the rise.",
+            "prerequisites": [
+              "power"
+            ]
+          },
+          {
+            "id": "cap-physics",
+            "title": "Project · Recover braking energy",
+            "question": "How would you check an energy claim for a regenerative brake?",
+            "answer": "Compare the energy returned with the decrease in kinetic energy and identify where the rest went.",
+            "explanation": "Translational kinetic energy is ½mv². For a level stop with no other energy sources, available energy is the initial kinetic energy if rotation is negligible. A generator converts part to electrical output.",
+            "example": "A cart slowing to rest can turn a generator while friction warms its wheels.",
+            "exercise": "A 10 kg cart at 6 m/s stops in 3 s and returns 108 J. Find initial energy, recovery efficiency, average recovered power and unrecovered energy.",
+            "solution": "Initial energy is ½ × 10 × 36 = 180 J. Recovery is 108/180 = 60%, averaging 36 W. The remaining 72 J must be accounted for in other transfers or storage.",
+            "prerequisites": [
+              "induction",
+              "heat"
+            ]
+          }
+        ]
+      }
+    ],
+    "reading": {
+      "title": "OpenStax · College Physics",
+      "url": "https://openstax.org/details/books/college-physics-2e"
+    }
+  },
+  {
+    "domain": "Economics & finance",
+    "modules": [
+      {
+        "name": "Choices under scarcity",
+        "level": 1,
+        "goal": "Explain a choice using alternatives, incentives and costs.",
+        "cards": [
+          {
+            "id": "scarcity",
+            "title": "Wants and scarcity",
+            "question": "Why does economics begin with scarcity?",
+            "answer": "Human wants compete for limited resources, creating trade-offs.",
+            "explanation": "Even with abundant goods, time, attention and productive resources are finite. Choices require deciding which wants receive resources.",
+            "example": "Hiring an engineer for one project means less capacity for another.",
+            "exercise": "Name an opportunity cost of studying robotics tonight.",
+            "solution": "The value of the best alternative use of that time, e.g. rest or a different project."
+          },
+          {
+            "id": "opportunity",
+            "title": "Opportunity cost",
+            "question": "What is opportunity cost?",
+            "answer": "The value of the best forgone alternative when making a choice.",
+            "explanation": "A choice costs more than money if time or resources could have been used elsewhere. Past sunk costs generally do not change future alternatives.",
+            "example": "Buying a GPU uses money that could fund cloud experiments.",
+            "exercise": "You spent AED 100 on a course you dislike. Should that expense determine whether you continue?",
+            "solution": "No; compare future costs and benefits, not the irrecoverable sunk cost.",
+            "prerequisites": [
+              "scarcity"
+            ]
+          },
+          {
+            "id": "incentive",
+            "title": "Incentives",
+            "question": "What is an incentive, and why does measuring one outcome change behavior?",
+            "answer": "An incentive changes the expected reward or cost of an action, influencing choices.",
+            "explanation": "When a metric becomes a target, people may optimize it instead of the underlying goal. Design incentives around actual outcomes and guard against gaming.",
+            "example": "Rewarding a support team only for number of closed tickets may reduce solution quality.",
+            "exercise": "Give a metric and countermetric for AI customer support.",
+            "solution": "Resolution time plus verified resolution quality or repeat-contact rate.",
+            "prerequisites": [
+              "opportunity"
+            ]
+          },
+          {
+            "id": "sunk-cost",
+            "title": "Sunk costs",
+            "question": "Why should an unrecoverable past cost drop out of a decision about the next hour?",
+            "answer": "It stays the same across every option available now.",
+            "explanation": "Compare the future benefits and remaining costs of each option. Past spending can provide information, but it cannot be recovered by choosing a less valuable next step.",
+            "example": "You can leave a disappointing film and use the remaining hour elsewhere even if the ticket is nonrefundable.",
+            "exercise": "You spent 5 hours on a prototype. Finishing needs 4 more hours. A replacement with identical results takes 3 hours. With no other costs, which saves time?",
+            "solution": "Switching saves one hour. The five hours already spent are common to both choices.",
+            "prerequisites": [
+              "opportunity"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Exchange and prices",
+        "level": 1,
+        "goal": "Predict how buyers and sellers respond to a change.",
+        "cards": [
+          {
+            "id": "exchange",
+            "title": "Gains from exchange",
+            "question": "How can both sides gain from a voluntary trade?",
+            "answer": "They can value the item differently, leaving a range of prices both prefer to walking away.",
+            "explanation": "The buyer gains the difference between willingness to pay and price. The seller gains price minus the minimum acceptable amount. Assume informed participants and no other costs.",
+            "example": "A book is worth 12 to a reader and 5 to its current owner. Trading at 8 gives gains of 4 and 3.",
+            "exercise": "A buyer will pay 30 and a seller requires 18. At price 25, find each gain and the total. What changes at price 22?",
+            "solution": "At 25 the buyer gains 5 and seller 7. At 22 the gains are 8 and 4. The total stays 12, with a different split.",
+            "prerequisites": [
+              "opportunity"
+            ]
+          },
+          {
+            "id": "supplydemand",
+            "title": "Supply and demand",
+            "question": "Why does a competitive market price tend toward where supply meets demand?",
+            "answer": "At a given price, excess demand creates upward pressure and excess supply downward pressure, under certain assumptions.",
+            "explanation": "Demand reflects willingness and ability to buy; supply reflects willingness and ability to sell. Market structure, frictions and policy can alter the outcome.",
+            "example": "A sudden demand increase with unchanged supply can raise equilibrium price.",
+            "exercise": "If production cost falls, what typically happens to supply at a given price?",
+            "solution": "It increases; all else equal equilibrium price tends to fall and quantity rises.",
+            "diagram": "supply",
+            "prerequisites": [
+              "exchange"
+            ]
+          },
+          {
+            "id": "shortage",
+            "title": "Shortages and surpluses",
+            "question": "What happens if the posted price is below the market-clearing price?",
+            "answer": "With ordinary downward demand and upward supply, buyers want more units than sellers offer.",
+            "explanation": "At the posted price, subtract quantity supplied from quantity demanded. A positive gap can lead to queues or rationing if price cannot adjust.",
+            "example": "At a low fixed ticket price, more fans want seats than the theatre offers.",
+            "exercise": "At price 4, buyers want 90 units and sellers offer 55. At price 6 both choose 70. Compare the gaps.",
+            "solution": "At 4 the shortage is 90−55 = 35 units. At 6 it is zero. Trading volume at 4 cannot exceed 55 from these sellers.",
+            "prerequisites": [
+              "supplydemand"
+            ]
+          },
+          {
+            "id": "marginal",
+            "title": "Marginal cost",
+            "question": "How do you find the extra cost of producing one more unit?",
+            "answer": "Subtract total cost at the current output from total cost at one additional unit.",
+            "explanation": "A cost that stays fixed across both output levels cancels. An extra unit may still trigger a new cost, such as another shift.",
+            "example": "A bakery spends 100 to make 20 loaves and 103 to make 21. The extra loaf costs 3.",
+            "exercise": "Total cost rises from 240 to 258 when output grows from 30 to 33 units. What is the average extra cost per added unit?",
+            "solution": "The extra cost is 18 across three units, or 6 per added unit. The individual costs may differ.",
+            "prerequisites": [
+              "scarcity"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Firms and markets",
+        "level": 2,
+        "goal": "Evaluate output, price sensitivity and costs imposed on others.",
+        "cards": [
+          {
+            "id": "costs",
+            "title": "Fixed and variable costs",
+            "question": "Why can the average cost fall even when each extra unit costs the same?",
+            "answer": "Producing more units spreads a fixed cost across more output.",
+            "explanation": "Within a given capacity, total cost can be written as fixed cost plus unit variable cost times quantity. Divide by quantity to find average cost.",
+            "example": "A print shop pays 100 per day for its equipment and 2 per poster.",
+            "exercise": "Find the average cost at 20 and 50 posters. What is the cost of one extra poster within capacity?",
+            "solution": "At 20, (100 + 40)/20 = 7. At 50, (100 + 100)/50 = 4. The extra poster costs 2 in both cases.",
+            "prerequisites": [
+              "marginal"
+            ]
+          },
+          {
+            "id": "break-even",
+            "title": "Break-even output",
+            "question": "How many sales cover the fixed cost of a project?",
+            "answer": "Divide the fixed cost by the positive contribution per sale and round up for whole units.",
+            "explanation": "Each sale brings in the price but consumes its unit variable cost. The remainder first covers fixed costs, then contributes to profit.",
+            "example": "A notebook sold at 8 with 5 in variable costs contributes 3 per sale.",
+            "exercise": "Fixed costs are 100, price 12 and variable cost 8. Find the break-even quantity. What if price falls to 8?",
+            "solution": "Contribution is 4, so 25 sales cover 100. At a price of 8 each sale contributes zero. No sales volume covers the fixed cost.",
+            "prerequisites": [
+              "costs"
+            ]
+          },
+          {
+            "id": "elasticity",
+            "title": "Price elasticity",
+            "question": "How do you compare demand responses for goods sold in different units?",
+            "answer": "Divide percentage change in quantity demanded by percentage change in price.",
+            "explanation": "The midpoint method divides each change by the average of its start and end values. Taking the magnitude of the resulting ratio describes sensitivity regardless of direction.",
+            "example": "If a 5% price rise gives a 10% quantity decline, elasticity has magnitude 2.",
+            "exercise": "Price rises from 9 to 11 as sales fall from 110 to 90 along a demand curve. Compute midpoint elasticity and compare total revenues.",
+            "solution": "Price change is 2/10 = 20%. Quantity change is −20/100 = −20%. Elasticity is −1, with magnitude 1. Revenue is 990 at both prices.",
+            "prerequisites": [
+              "rate",
+              "supplydemand"
+            ]
+          },
+          {
+            "id": "externality",
+            "title": "External costs",
+            "question": "Why might a private decision lead to more production than is socially efficient?",
+            "answer": "A producer may ignore costs borne by people outside the transaction.",
+            "explanation": "Social marginal cost adds external harm from an extra unit to private marginal cost. Compare the combined cost to the extra benefit.",
+            "example": "A workshop pays for its materials but neighbours lose quiet time when it runs late.",
+            "exercise": "One more unit gives benefit 15, private cost 11 and external harm 6. Compare the private and social net gains, assuming the seller receives 15.",
+            "solution": "Private gain is 15−11 = 4. Social gain is 15−11−6 = −2. The additional unit reduces total surplus in this model.",
+            "prerequisites": [
+              "marginal"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Money and time",
+        "level": 2,
+        "goal": "Separate stocks from flows and compute growth over time.",
+        "cards": [
+          {
+            "id": "cash",
+            "title": "Stocks and flows",
+            "question": "How does a cash balance differ from monthly income?",
+            "answer": "A balance is measured at one moment. Income is measured over a period.",
+            "explanation": "Start with the opening balance, add inflows and subtract outflows over the same period. The result becomes the next opening balance.",
+            "example": "A club starts with 60, receives 40 in dues and spends 25. Its closing balance is 75.",
+            "exercise": "A club starts with 200. It receives 90 and spends 130 this month. Give its net cash flow and closing balance.",
+            "solution": "Net cash flow is 90−130 = −40. The closing balance is 160. A negative flow can coexist with a positive balance."
+          },
+          {
+            "id": "net-worth",
+            "title": "Assets, liabilities and equity",
+            "question": "Why does borrowing cash usually leave net worth unchanged at the instant of borrowing?",
+            "answer": "Cash and the amount owed both increase by the same amount before fees.",
+            "explanation": "Assets are resources owned. Liabilities are obligations. Subtract liabilities from assets for the residual value called equity or net worth.",
+            "example": "A club with 500 in assets and 200 in obligations has equity of 300.",
+            "exercise": "It borrows 100 with no fees and then spends 30 on a service immediately consumed. What are its assets, liabilities and equity?",
+            "solution": "Borrowing gives 600 in assets and 300 in liabilities. Spending leaves 570 and 300. Equity is 270.",
+            "prerequisites": [
+              "cash"
+            ]
+          },
+          {
+            "id": "simple",
+            "title": "Simple interest",
+            "question": "What stays fixed when interest is calculated on the original amount each period?",
+            "answer": "The interest added per period stays fixed if both the rate and original principal are fixed.",
+            "explanation": "Multiply principal P by per-period rate r to get one period's interest. Over n periods the total amount is P × (1 + nr).",
+            "example": "At simple interest of 5% per year, 100 earns 5 each year.",
+            "exercise": "Find the balance after three years at simple interest of 4% per year on 250 with no other cash flows.",
+            "solution": "Each year adds 250 × 0.04 = 10. Three years add 30 for a total of 280.",
+            "prerequisites": [
+              "cash",
+              "rate"
+            ]
+          },
+          {
+            "id": "compound",
+            "title": "Compound growth",
+            "question": "Why does compound interest grow exponentially at a fixed positive per-period rate?",
+            "answer": "Each period applies growth to the current balance, including prior growth: A=P(1+r)ⁿ.",
+            "explanation": "Repeated multiplication produces exponential growth, unlike adding the same amount each period. Rates and periods must match.",
+            "example": "At 10% annually, 100 becomes 121 after two years.",
+            "exercise": "Calculate 1000 at 5% for three years, before taxes/fees.",
+            "solution": "Multiply by 1.05 three times. The balance becomes 1000 × 1.05³ = 1157.625, or 1157.63 rounded to the nearest cent with halves rounded up.",
+            "prerequisites": [
+              "simple"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Value and uncertainty",
+        "level": 3,
+        "goal": "Compare purchasing power, timing and uncertain outcomes.",
+        "cards": [
+          {
+            "id": "inflation",
+            "title": "Real and nominal growth",
+            "question": "Why can a larger money balance buy fewer goods?",
+            "answer": "Prices may have grown faster than the balance.",
+            "explanation": "Divide the balance growth factor by the price-level growth factor to find the growth factor of purchasing power for a fixed basket.",
+            "example": "If both prices and income double, the same income still buys the same number of baskets.",
+            "exercise": "A balance rises by 5% while the basket price rises by 10%. Estimate the change in purchasing power.",
+            "solution": "The factor is 1.05/1.10 ≈ 0.9545. Purchasing power falls by about 4.55%.",
+            "prerequisites": [
+              "rate",
+              "compound"
+            ]
+          },
+          {
+            "id": "present",
+            "title": "Present value",
+            "question": "How much today is equivalent to a fixed payment in the future under a specified discount rate?",
+            "answer": "Divide the future amount by the compounded growth factor over the waiting time.",
+            "explanation": "If an amount P grows to P(1+r)ⁿ, reversing the equation gives P = future amount/(1+r)ⁿ. Use matching time units and comparable risks.",
+            "example": "At a hypothetical 10% annual rate, 100 today grows to 110 in a year.",
+            "exercise": "Find the present value of 121 received in two years using a fixed 10% annual discount rate. Verify by compounding.",
+            "solution": "121/1.1² = 100. Growing 100 to 110 and then 121 recovers the payment.",
+            "prerequisites": [
+              "compound"
+            ]
+          },
+          {
+            "id": "risk",
+            "title": "Risk and expected value",
+            "question": "Why doesn't positive expected value guarantee a positive outcome?",
+            "answer": "Expected value is the probability-weighted average over possible outcomes; individual draws can differ greatly.",
+            "explanation": "Multiply each possible outcome by its probability and add. This average can be pulled up by a rare, large gain. Also check how often losses occur and how large they can be.",
+            "example": "A 60% chance of +10 and 40% chance of −10 has EV +2.",
+            "exercise": "A payoff is +20 with 25% probability and −5 otherwise. EV?",
+            "solution": "The positive result contributes 0.25 × 20 = 5. The loss contributes 0.75 × (−5) = −3.75. The mean is +1.25 even though three quarters of outcomes lose.",
+            "prerequisites": [
+              "prob",
+              "weighted-mean"
+            ]
+          },
+          {
+            "id": "diversify",
+            "title": "Covariance and diversification",
+            "question": "Why does combining two variable outcomes sometimes reduce total variability?",
+            "answer": "The two outcomes can offset each other when they move in opposite directions.",
+            "explanation": "For the sum of two outcomes, variance equals both individual variances plus twice their covariance. Covariance measures whether deviations tend to have the same sign.",
+            "example": "A stall sells more umbrellas on rainy days and more sunglasses on sunny ones.",
+            "exercise": "In two equally likely states, A pays 0 or 10. Compare combining it with B paying 10 or 0 in those states versus C paying 0 or 10.",
+            "solution": "A+B pays 10 in either state. A+C pays 0 or 20. Both average 10, but only A+B removes variability in this example.",
+            "prerequisites": [
+              "risk",
+              "variance"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Applied economic reasoning",
+        "level": 3,
+        "goal": "Compare competing uses of resources and evaluate a project under uncertainty.",
+        "cards": [
+          {
+            "id": "comparative",
+            "title": "Comparative advantage",
+            "question": "How can a person who is faster at both tasks still gain from trading?",
+            "answer": "The other person can have a lower opportunity cost in one task.",
+            "explanation": "Compare what each person gives up to produce one more unit. With constant production rates, exchange at a ratio between the two costs can benefit both.",
+            "example": "A fast editor may still delegate formatting to spend more time writing.",
+            "exercise": "A can make 8 reports or 4 posters daily. B can make 3 reports or 3 posters. Who has the lower opportunity cost in posters? Suggest a trade rate.",
+            "solution": "A gives up 2 reports per poster. B gives up 1. B makes posters at lower opportunity cost. Trading 2 posters for 3 reports lies between those rates.",
+            "prerequisites": [
+              "exchange",
+              "opportunity"
+            ]
+          },
+          {
+            "id": "market-power",
+            "title": "Marginal revenue",
+            "question": "Why can selling another unit increase revenue by less than the unit price?",
+            "answer": "A seller facing downward demand may need to cut the price on earlier units too.",
+            "explanation": "For a single posted price, multiply price by quantity before and after expansion. The difference is marginal revenue for the extra unit.",
+            "example": "Selling 4 tickets at 10 gives 40. Selling 5 at 9 gives 45. The extra revenue is only 5.",
+            "exercise": "At 6 units the price would be 8. Compare the move from 5 at 9 to 6 at 8 if the sixth unit costs 4 to produce.",
+            "solution": "Revenue rises from 45 to 48, a gain of 3. Extra cost is 4, so profit falls by 1.",
+            "prerequisites": [
+              "marginal",
+              "supplydemand"
+            ]
+          },
+          {
+            "id": "npv",
+            "title": "Discounting a cash-flow stream",
+            "question": "How can you compare a project cost today with gains arriving on different dates?",
+            "answer": "Discount each net cash flow to the same date and sum them, including the initial cost.",
+            "explanation": "Net present value measures the surplus over the assumed discount rate. Express outlays as negative flows and avoid counting the same costs twice.",
+            "example": "A workshop pays for equipment now and receives savings at the end of each year.",
+            "exercise": "A project costs 100 now and yields 55 in one year and 60.50 in two. Calculate NPV at 10% per year.",
+            "solution": "The two present values are 55/1.1 = 50 and 60.50/1.21 = 50. Subtract 100 to get zero.",
+            "prerequisites": [
+              "present"
+            ]
+          },
+          {
+            "id": "cap-econ",
+            "title": "Project · Test a small venture",
+            "question": "How do you identify which assumption can reverse a project decision?",
+            "answer": "Write a cash-flow model and solve for the value at which net present value changes sign.",
+            "explanation": "Separate fixed and per-unit costs, state the timing of each flow and test several demand levels. A positive average can conceal losses in individual scenarios.",
+            "example": "A one-season stand pays for a permit today and earns a contribution on each sale at year end.",
+            "exercise": "Permit cost is 100 today, year-end contribution is 5 per sale and the discount rate is 10%. Demand is either 15 or 35 sales with equal chance. Find break-even sales and expected NPV.",
+            "solution": "Break-even requires 5q/1.1 = 100, so q = 22. Average sales are 25 and expected NPV is 125/1.1−100 ≈ 13.64. The 15-sale case still loses about 31.82 in present value.",
+            "prerequisites": [
+              "npv",
+              "risk",
+              "break-even"
+            ]
+          }
+        ]
+      }
+    ],
+    "reading": {
+      "title": "OpenStax · Price elasticity",
+      "url": "https://openstax.org/books/principles-economics-3e/pages/5-1-price-elasticity-of-demand-and-price-elasticity-of-supply"
+    }
+  },
+  {
+    "domain": "Robotics",
+    "modules": [
+      {
+        "name": "Sense, decide and act",
+        "level": 1,
+        "goal": "Trace a robot's behaviour from a measurement to a physical action.",
+        "cards": [
+          {
+            "id": "robot",
+            "title": "What makes a robot work?",
+            "question": "What three jobs must a robot do to respond to a changing environment?",
+            "answer": "Sense what is happening, decide what to do and act on the world.",
+            "explanation": "A measurement gives the controller information. The controller turns it into a command. A physical mechanism carries out the command and changes the next measurement.",
+            "example": "A line-following toy measures floor brightness, compares the sides and changes wheel speeds.",
+            "exercise": "Identify the sensor, decision and action in a simulated cart that stops when its distance reading falls below 20 cm.",
+            "solution": "The distance sensor supplies a reading. The controller compares it with 20 cm. It commands the wheel motors to stop when the reading is smaller."
+          },
+          {
+            "id": "sensor",
+            "title": "Sensors and calibration",
+            "question": "How do you turn a raw sensor reading into a physical quantity?",
+            "answer": "Compare readings with known reference values to learn the conversion.",
+            "explanation": "A sensor converts a physical quantity into a signal. If the relationship is linear, two distinct reference points determine the scale and offset. Check the fit at more points.",
+            "example": "A simulated distance sensor reports 10 counts at 0 cm and 110 counts at 50 cm.",
+            "exercise": "What distance corresponds to 70 counts under this linear calibration? Why subtract 10 first?",
+            "solution": "The scale is 100 counts per 50 cm, or 2 per cm. Subtract the zero offset to get 60 counts, then divide by 2 for 30 cm.",
+            "prerequisites": [
+              "robot"
+            ]
+          },
+          {
+            "id": "actuator",
+            "title": "Actuators and commands",
+            "question": "Why can the same motor command lead to different motion?",
+            "answer": "The command requests effort, while load and friction also affect the resulting motion.",
+            "explanation": "An actuator converts energy into physical action. A motor applies turning effort. The motion depends on both that effort and opposing forces.",
+            "example": "A simulated cart may travel less far uphill than on flat ground with the same time-based command.",
+            "exercise": "A command moves an empty cart 50 cm and a loaded one 35 cm. How far short is the second run? What could you measure to correct it?",
+            "solution": "The loaded run is 15 cm short. Measure actual position or distance travelled so the controller can respond to the remaining gap.",
+            "prerequisites": [
+              "robot"
+            ]
+          },
+          {
+            "id": "loop",
+            "title": "Feedback control",
+            "question": "Why is a closed-loop controller more resilient than open-loop commands?",
+            "answer": "A feedback controller checks the result of an action and uses the remaining error to choose the next correction.",
+            "explanation": "An open-loop command runs without checking what happened. In a closed loop the sensor repeatedly reports the actual value. Changes in load or surface can then be corrected if the controller responds appropriately.",
+            "example": "A thermostat measures current temperature and adjusts heating.",
+            "exercise": "Identify reference, sensor, error and actuator for motor position control.",
+            "solution": "Desired angle; encoder; desired−actual angle; motor driver.",
+            "diagram": "feedback",
+            "prerequisites": [
+              "sensor",
+              "actuator"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Moving on wheels",
+        "level": 1,
+        "goal": "Predict a wheeled robot's motion and estimate how far it travelled.",
+        "cards": [
+          {
+            "id": "frames",
+            "title": "Coordinate frames",
+            "question": "Why can the same object be to a robot's left and east of it on a map?",
+            "answer": "Directions depend on the reference axes used to describe them.",
+            "explanation": "A world frame stays fixed. A body frame rotates with the robot. Convert between frames by accounting for heading and origin.",
+            "example": "A robot facing south has east on its left. Turning in place changes left and right without moving the object.",
+            "exercise": "A robot at map coordinates (2,3) faces east. Map x increases east and y north. Where is an object 2 m forward and 1 m left?",
+            "solution": "Forward adds 2 to x. Left means north, adding 1 to y. The object is at (4,4) metres.",
+            "prerequisites": [
+              "coords",
+              "robot"
+            ]
+          },
+          {
+            "id": "wheel",
+            "title": "Wheel rotation and travel",
+            "question": "How far does a wheel roll in one revolution without slipping?",
+            "answer": "One circumference, equal to 2π times the radius.",
+            "explanation": "The portion of rim that touches the ground unrolls along the path. One full turn brings the original point back to the bottom.",
+            "example": "A wheel of radius 0.1 m travels about 0.628 m per full revolution.",
+            "exercise": "A wheel of diameter 0.2 m completes three turns in two seconds. Estimate distance and average speed.",
+            "solution": "One turn covers π × 0.2 m. Three cover about 1.885 m. Divide by 2 for about 0.942 m/s.",
+            "prerequisites": [
+              "measure"
+            ]
+          },
+          {
+            "id": "wheels",
+            "title": "Differential drive",
+            "question": "How can two fixed wheels turn a robot without a steering joint?",
+            "answer": "Give the wheels different forward speeds. The faster side follows a longer arc.",
+            "explanation": "In an ideal no-slip model, centre speed is the mean of wheel speeds. Yaw rate in radians per second is right speed minus left speed divided by wheel separation.",
+            "example": "Equal forward speeds produce straight travel. Equal and opposite speeds produce rotation about the centre.",
+            "exercise": "Left speed is 0.2 m/s, right speed is 0.4 m/s and separation is 0.5 m. Find centre speed and turn direction.",
+            "solution": "The centre moves at (0.2+0.4)/2 = 0.3 m/s. Turn rate is (0.4−0.2)/0.5 = 0.4 rad/s toward the slower left side.",
+            "prerequisites": [
+              "wheel",
+              "speed"
+            ]
+          },
+          {
+            "id": "encoder",
+            "title": "Wheel encoders",
+            "question": "How can a controller estimate travel distance from wheel rotation?",
+            "answer": "Multiply the fraction of a revolution measured by the encoder by the wheel circumference.",
+            "explanation": "With rolling contact and no slip, one full turn advances one circumference. Slippage or a wrong wheel radius creates a distance error.",
+            "example": "A 0.6 m circumference and 300 counts per turn give 0.002 m per count.",
+            "exercise": "A wheel has circumference 0.8 m and reports 400 counts per turn. How far does it roll in 150 counts?",
+            "solution": "The wheel turns 150/400 = 0.375 revolutions. Travel is 0.375 × 0.8 = 0.30 m.",
+            "prerequisites": [
+              "wheel",
+              "sensor"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Geometry and mechanisms",
+        "level": 2,
+        "goal": "Estimate position and explain physical limits on motion.",
+        "cards": [
+          {
+            "id": "gear-ratio",
+            "title": "Gear reduction",
+            "question": "How does a smaller driving gear change the speed and torque of a larger driven gear?",
+            "answer": "The driven gear rotates more slowly and delivers more torque, assuming an ideal gear pair.",
+            "explanation": "Meshing teeth pass the contact point at the same rate. A gear with more teeth takes longer to complete a turn. Conservation of power trades angular speed for torque in the ideal case.",
+            "example": "A 12-tooth gear driving a 36-tooth gear gives one output turn per three input turns.",
+            "exercise": "A 10-tooth gear turns at 600 rpm with 0.2 N·m of torque. It drives a 50-tooth gear. Find the ideal output speed and torque magnitudes.",
+            "solution": "The reduction is 50/10 = 5. Output speed is 600/5 = 120 rpm and torque is 0.2 × 5 = 1 N·m.",
+            "prerequisites": [
+              "levers",
+              "energy"
+            ]
+          },
+          {
+            "id": "kinematics",
+            "title": "Kinematics",
+            "question": "What is forward versus inverse kinematics?",
+            "answer": "Forward kinematics maps joint configuration to end-effector pose; inverse kinematics finds joints achieving a pose.",
+            "explanation": "Geometry relates rigid links and rotations. IK can have multiple, one or zero solutions and must respect joint constraints.",
+            "example": "A two-link planar arm's tip position is the vector sum of its links.",
+            "exercise": "For one link of length 2 at 90° from +x, where is its tip?",
+            "solution": "Measure from the joint at the origin. The tip is (2 cos 90°, 2 sin 90°). The arm points straight up, so the coordinates are (0,2).",
+            "diagram": "trig",
+            "prerequisites": [
+              "trig"
+            ]
+          },
+          {
+            "id": "reach",
+            "title": "Reachability and singularities",
+            "question": "Why can a fully extended two-link arm struggle to move its tip farther outward?",
+            "answer": "It is already at maximum reach. At that posture small joint rotations move the tip sideways to first order.",
+            "explanation": "The sum of link lengths bounds the distance. When the links align, the instantaneous tip motions produced by the joints become parallel, reducing the independent directions of motion.",
+            "example": "A straight elbow can swing a hand sideways but cannot extend the arm beyond its total length.",
+            "exercise": "An unconstrained planar arm has links 3 and 2. Find the nearest and farthest reachable distances. Can it reach a point 0.5 away?",
+            "solution": "Folding back gives a minimum of 3−2 = 1. Extending gives 3+2 = 5. A point 0.5 away lies inside the unreachable inner region.",
+            "prerequisites": [
+              "kinematics"
+            ]
+          },
+          {
+            "id": "odom",
+            "title": "Odometry and drift",
+            "question": "Why does a small heading error eventually produce a large position error?",
+            "answer": "Each new estimated movement is projected along a slightly wrong direction.",
+            "explanation": "Odometry accumulates measured motion. For a straight step d at heading θ, add d cos θ to x and d sin θ to y. Biases can accumulate until an external reference corrects them.",
+            "example": "A wheel with a slightly incorrect radius can make estimated straight travel curve on the map.",
+            "exercise": "A robot travels 10 m east. Its estimate assumes a heading 5° north of east. Estimate the lateral error using sin 5° ≈ 0.087.",
+            "solution": "The estimated north displacement is 10 × 0.087 = 0.87 m. The true north displacement is zero, so the lateral error is 0.87 m.",
+            "prerequisites": [
+              "encoder",
+              "frames",
+              "trig"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Controlling motion",
+        "level": 2,
+        "goal": "Reason about error, timing and actuator limits in a feedback loop.",
+        "cards": [
+          {
+            "id": "proportional",
+            "title": "Proportional control",
+            "question": "How does a proportional controller choose the size and direction of a correction?",
+            "answer": "Multiply the signed error by a positive gain when positive commands increase the measurement.",
+            "explanation": "Error is target minus measurement. A larger gain requests a stronger correction for the same error, but motion and delay can carry the system past the target.",
+            "example": "For target 10 and reading 8, gain 3 yields command 6.",
+            "exercise": "With target 5 and gain 2, calculate commands for readings 3 and 6. Why do the signs differ?",
+            "solution": "The commands are 2 × (5−3) = 4 and 2 × (5−6) = −2. The second reading is beyond the target, so correction reverses.",
+            "prerequisites": [
+              "loop"
+            ]
+          },
+          {
+            "id": "sample",
+            "title": "Sampling a control loop",
+            "question": "How far can a robot move between consecutive measurements?",
+            "answer": "At constant speed it moves speed divided by sampling frequency.",
+            "explanation": "At frequency f the interval is 1/f seconds. Changes that happen between samples can be missed. Processing adds further delay.",
+            "example": "A simulated cart moving 1 m/s advances 10 cm between samples at 10 Hz.",
+            "exercise": "A cart moves at 0.6 m/s. Compare travel per sample at 5 Hz and 30 Hz.",
+            "solution": "At 5 Hz it moves 0.6/5 = 0.12 m. At 30 Hz it moves 0.6/30 = 0.02 m.",
+            "prerequisites": [
+              "speed",
+              "loop"
+            ]
+          },
+          {
+            "id": "pid",
+            "title": "PID control",
+            "question": "What do proportional, integral and derivative terms contribute?",
+            "answer": "P reacts to current error; I accumulates error to address steady-state offset; D responds to error change, often via filtered measurement.",
+            "explanation": "A controller combines terms to command the actuator. Gain selection and timing affect stability, overshoot and response; integral windup requires care.",
+            "example": "A position controller drives motor until the encoder matches the target.",
+            "exercise": "What can happen if proportional gain is too high?",
+            "solution": "Overshoot or oscillation, potentially instability.",
+            "diagram": "feedback",
+            "prerequisites": [
+              "loop",
+              "proportional",
+              "sample"
+            ]
+          },
+          {
+            "id": "windup",
+            "title": "Saturation and integral windup",
+            "question": "Why might a controller continue pushing after the error changes sign?",
+            "answer": "Its integral term may have accumulated a large error while the actuator was already at its limit.",
+            "explanation": "A command beyond the actuator limit has no extra effect. Integrating more error in that direction stores a demand that later takes time to unwind. Conditional integration can stop that accumulation.",
+            "example": "A simulated motor accepts commands up to 10. The controller keeps requesting 20 while the motor is stalled.",
+            "exercise": "The error stays at 3 for four seconds during positive saturation. How much area accumulates? When should integration resume in a simple anti-windup scheme?",
+            "solution": "The integral grows by 3 × 4 = 12 error-seconds. Allow integration again when the output is within bounds or the error drives it away from saturation.",
+            "prerequisites": [
+              "pid"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Estimation and planning",
+        "level": 3,
+        "goal": "Combine imperfect measurements and search a map for a low-cost route.",
+        "cards": [
+          {
+            "id": "noise",
+            "title": "Noise and bias",
+            "question": "Which sensor errors can averaging reduce?",
+            "answer": "Averaging reduces independent zero-mean noise. A fixed offset remains.",
+            "explanation": "Random positive and negative deviations can cancel. A constant offset shifts every reading by the same amount and survives the average.",
+            "example": "A stationary object at 10 cm gives readings 11, 12 and 13. Their mean is still 2 cm too high.",
+            "exercise": "If independent measurements have standard deviation 4 cm, what is the standard deviation of the mean of 16? What happens to a 1 cm bias?",
+            "solution": "Divide 4 by √16 to get 1 cm. A constant 1 cm bias remains 1 cm and requires calibration.",
+            "prerequisites": [
+              "variance",
+              "sensor"
+            ]
+          },
+          {
+            "id": "fusion",
+            "title": "Sensor fusion",
+            "question": "How should you combine two independent unbiased readings of the same position when their variances differ?",
+            "answer": "For a minimum-variance linear average, weight each reading in proportion to its inverse variance.",
+            "explanation": "A noisy reading should have less influence. Normalize the inverse variances so the two weights sum to one. Correlated errors require accounting for their shared variation.",
+            "example": "Wheel odometry and an external position measurement can have different uncertainty.",
+            "exercise": "Two readings are 10 and 14 m, with variances 1 and 3 m². Find the weights and combined position.",
+            "solution": "Inverse variances are 1 and 1/3. Normalizing gives 3/4 and 1/4. The estimate is 7.5 + 3.5 = 11 m.",
+            "prerequisites": [
+              "noise",
+              "weighted-mean"
+            ]
+          },
+          {
+            "id": "grid",
+            "title": "Occupancy grids",
+            "question": "Why does a navigation map need to represent unknown space separately from free space?",
+            "answer": "A missing observation gives no evidence that the robot can pass.",
+            "explanation": "Divide the map into cells. Mark observed clear space, detected obstacles and unobserved areas. Account for the robot's footprint when deciding which centre positions are feasible.",
+            "example": "A narrow gap can contain a free centre cell and still be too narrow for a wide robot.",
+            "exercise": "A simulated robot is 0.6 m wide. Each cell is 0.2 m wide. How many clear cells across are needed for its width plus one cell on each side?",
+            "solution": "The body spans three cells. Adding two cells gives five clear cells, or 1 m, in this aligned grid model.",
+            "prerequisites": [
+              "frames",
+              "sensor"
+            ]
+          },
+          {
+            "id": "planning",
+            "title": "Lowest-cost paths",
+            "question": "Why can a longer route through a map cost less than a short one?",
+            "answer": "Each move can carry a different cost, such as time spent crossing difficult terrain.",
+            "explanation": "Represent locations as nodes and allowed moves as edges. With nonnegative costs, Dijkstra's algorithm repeatedly settles the least costly unsettled node and updates its neighbours.",
+            "example": "A smooth corridor may be faster than a short patch of rough ground.",
+            "exercise": "Edges are S–A 2, A–G 7, S–B 4, B–G 2 and A–B 1, all two-way. Find the cheapest route from S to G.",
+            "solution": "After S, A costs 2 and B costs 4. Via A, B improves to 3. From B the goal costs 5. Route S–A–B–G beats 6 via B alone and 9 via A alone.",
+            "prerequisites": [
+              "grid",
+              "algo"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Autonomous systems",
+        "level": 3,
+        "goal": "Combine perception, timing and feedback in a simulated rover project.",
+        "cards": [
+          {
+            "id": "vision",
+            "title": "From pixels to direction",
+            "question": "How can a robot estimate a line's position from one row of image pixels?",
+            "answer": "Find the centre of the pixels labelled as part of the line and compare it to the image centre.",
+            "explanation": "For equally weighted detections, average their horizontal coordinates. A signed offset gives a steering error. An empty detection needs a separate response.",
+            "example": "A simulated track appears left of centre when its detected pixels have a smaller average x-coordinate than the image centre.",
+            "exercise": "The image centre is 50. Detected pixels are at 54, 56 and 58. What is the error defined as observed minus centre? What if there are none?",
+            "solution": "The mean is 56, so the error is +6 pixels. With no detections the mean is undefined. Report the missing observation instead of returning zero error.",
+            "prerequisites": [
+              "mean",
+              "sensor"
+            ]
+          },
+          {
+            "id": "edge",
+            "title": "Edge AI",
+            "question": "Why run inference on a robot rather than only in a datacenter?",
+            "answer": "Local inference can reduce network dependence and latency, increase availability, and keep observations nearby.",
+            "explanation": "Trade-offs include RAM, power, thermal limits and compute. Separate high-level learned decisions from independently enforced low-level safety constraints.",
+            "example": "A Jetson processes camera images while a microcontroller runs a tight motor loop.",
+            "exercise": "What would you measure before deciding whether an edge model is viable?",
+            "solution": "Latency and jitter, task accuracy, sustained throughput, memory, power and temperature.",
+            "diagram": "training",
+            "prerequisites": [
+              "vision"
+            ]
+          },
+          {
+            "id": "delay",
+            "title": "End-to-end latency",
+            "question": "How does a delayed observation turn into a position error?",
+            "answer": "The robot moves between sensing the scene and acting on it.",
+            "explanation": "Add non-overlapping delays along the sensing-to-action path. Multiplying by constant speed estimates how far the scene has changed in that time. Throughput alone can hide old frames.",
+            "example": "A camera pipeline can deliver many frames per second even when each frame waits in a queue.",
+            "exercise": "A simulated rover takes 20 ms to capture, 50 ms to queue, 40 ms to process and 10 ms to act. At 0.5 m/s, find motion during this delay.",
+            "solution": "The sum is 120 ms = 0.12 s. Motion is 0.5 × 0.12 = 0.06 m, or 6 cm.",
+            "prerequisites": [
+              "sample"
+            ]
+          },
+          {
+            "id": "cap-robot",
+            "title": "Project · Simulate a line follower",
+            "question": "How would you test whether a line follower corrects errors in the intended direction?",
+            "answer": "Simulate known offsets, trace the wheel commands and verify the next measured error decreases.",
+            "explanation": "Specify a sign convention, map image error to turn rate, then convert turn rate to wheel speeds. Test missing observations and delayed feedback separately.",
+            "example": "With image x increasing rightward, a line to the right calls for a right turn, so the left wheel moves faster.",
+            "exercise": "In simulation, wheel separation is 0.4 m and desired centre speed is 0.3 m/s. Choose speeds for a right turn of 0.5 rad/s. Propose two failure tests.",
+            "solution": "Right minus left speed must be −0.5 × 0.4 = −0.2 m/s. Their mean is 0.3, so left is 0.4 and right 0.2. Reverse the offset to test symmetry. Drop the line and verify a defined stop state.",
+            "prerequisites": [
+              "delay",
+              "vision",
+              "wheels",
+              "proportional"
+            ]
+          }
+        ]
+      }
+    ],
+    "reading": {
+      "title": "Modern Robotics · Odometry",
+      "url": "https://modernrobotics.northwestern.edu/nu-gm-book-resource/13-4-odometry/"
+    }
+  }
+]

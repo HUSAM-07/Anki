@@ -1,152 +1,160 @@
-export type Concept = { id:string; domain:string; module:string; level:number; title:string; question:string; answer:string; explanation:string; example:string; exercise:string; solution:string; diagram?:string; prerequisites?:string[] };
+import curriculum from "./curriculum.json" with { type: "json" };
+export type Concept = {
+  id: string;
+  domain: string;
+  module: string;
+  level: number;
+  title: string;
+  question: string;
+  answer: string;
+  explanation: string;
+  example: string;
+  exercise: string;
+  solution: string;
+  diagram?: string;
+  prerequisites?: string[];
+};
 export const domains = [
-  {name:"AI & ML",icon:"brain",color:"#5378e5",desc:"From data to generalization"},
-  {name:"Deep learning",icon:"layers",color:"#8a65c7",desc:"Neurons, gradients and transformers"},
-  {name:"Mathematics",icon:"sigma",color:"#14856e",desc:"The language of reasoning"},
-  {name:"Computer science",icon:"code",color:"#41778d",desc:"Systems, algorithms and data"},
-  {name:"Networking",icon:"network",color:"#b17935",desc:"How computers communicate"},
-  {name:"Physics",icon:"atom",color:"#d36460",desc:"Understand the physical world"},
-  {name:"Economics & finance",icon:"chart",color:"#887761",desc:"Scarcity, incentives and risk"},
-  {name:"Robotics",icon:"bot",color:"#376888",desc:"Intelligence in the physical world"},
+  { name: "AI & ML", icon: "brain", color: "#5378e5", desc: "From data to generalization" },
+  { name: "Deep learning", icon: "layers", color: "#8a65c7", desc: "Neurons, gradients and transformers" },
+  { name: "Mathematics", icon: "sigma", color: "#14856e", desc: "The language of reasoning" },
+  { name: "Computer science", icon: "code", color: "#41778d", desc: "Systems, algorithms and data" },
+  { name: "Networking", icon: "network", color: "#b17935", desc: "How computers communicate" },
+  { name: "Physics", icon: "atom", color: "#d36460", desc: "Understand the physical world" },
+  { name: "Economics & finance", icon: "chart", color: "#887761", desc: "Scarcity, incentives and risk" },
+  { name: "Robotics", icon: "bot", color: "#376888", desc: "Intelligence in the physical world" },
 ];
-type Row = [string,string,string,string,string,string,string,string,string?,string[]?];
-const groups: {domain:string;module:string;level:number;rows:Row[]}[] = [
-{domain:"AI & ML",module:"Foundations",level:1,rows:[
-["model","What is a model?","What is a model, and why can it be useful even when imperfect?","A model is a simplified representation of a system that maps inputs to predictions or decisions.","Reality contains more details than we can represent. A model preserves relationships relevant to an objective and discards the rest. Its usefulness depends on whether those simplifications hold in the intended setting.","A model of house prices might use area and location, ignoring the color of the walls.","Describe a model for predicting commute time. Name two inputs, one output, and one assumption.","Inputs: distance and congestion; output: minutes; assumption: typical traffic behavior.","model"],
-["learning","What does learning mean?","What separates machine learning from manually programmed rules?","A learner adjusts parameters using data and a training objective, rather than having every decision rule written explicitly.","Choose a family of functions, define how errors are measured, then find parameters that reduce those errors on examples. The goal is behavior that also works on new data.","Instead of coding a temperature threshold by hand, fit a classifier to labeled sensor readings.","Describe the model, parameters, data, and objective for spam classification.","Model maps email features to spam probability; parameters are learned weights; data is labeled emails; objective penalizes misclassification.","training",["model"]],
-["feature","Features and labels","What is the difference between a feature and a label?","Features are information available to the model as input. Labels are target outputs used for supervised training.","A supervised example is a pair (x, y). We want to approximate an unknown relationship from x to y. Avoid features that contain information unavailable at inference time.","For tomorrow's electricity demand, today's weather forecast is a feature; tomorrow's observed demand is the label.","Identify a leakage feature in a loan-default model.","Whether the loan was later sent to collections reveals the future outcome and leaks information.",undefined,["model"]],
-["loss","Loss functions","Why does a learning algorithm need a loss function?","A loss measures how far a prediction is from its target according to a chosen criterion.","The model needs a quantitative signal about what to improve. Squared error (y - ŷ)² penalizes large errors strongly; cross-entropy measures how much probability a classifier assigned to observed labels.","If the true price is 100 and prediction is 90, squared error is 100.","Compute the mean squared error for targets [2, 4] and predictions [3, 2].","(1² + 2²)/2 = 2.5.",undefined,["learning"]],
-["training","Training versus inference","How are training and inference fundamentally different?","Training changes model parameters using an objective and examples; inference uses fixed parameters to generate outputs.","A parameter update needs feedback about error. Inference applies the learned mapping; feedback may arrive later and be used for subsequent training, but it does not automatically change model weights.","An email spam model is trained offline, then used to score incoming emails.","Write pseudocode for training and inference separately.","Train: predict → loss → update weights repeatedly. Infer: load weights → predict.", "training",["learning","loss"]],
-["generalization","Generalization","Why can low training error be a misleading sign of intelligence?","A model can memorize training examples without learning a relationship that extends to unseen examples.","Generalization measures whether useful patterns persist when the model encounters new data drawn from the intended distribution. Use held-out data and test distribution shifts.","A model memorizes historical instrument prices but fails on a new market regime.","How would you split a time-series dataset to avoid future leakage?","Train on earlier dates, validate on later dates, test on a final untouched period; fit preprocessing on training only.",undefined,["training"]],
-["supervised","Types of learning","Distinguish supervised, unsupervised and reinforcement learning.","Supervised learning uses target labels; unsupervised learning looks for structure without specified labels; reinforcement learning optimizes actions using feedback over time.","These are different sources of learning signals. Self-supervision constructs targets from data itself; RL feedback is associated with sequences of actions and their consequences.","Predict price changes (supervised); cluster securities (unsupervised); learn a simulated robot policy (RL).","Classify next-token prediction and explain your answer.","Self-supervised: subsequent tokens in existing text provide training targets.",undefined,["learning"]],
-]},
-{domain:"AI & ML",module:"Learning and evaluation",level:2,rows:[
-["regression","Linear regression","Derive the prediction equation for one-feature linear regression.","ŷ = wx + b. The slope w measures output change per unit x; b is the prediction at x = 0.","Assume an affine relationship and choose w and b to minimize a loss, often mean squared error. The fitted line is not automatically causal.","If w = 2 and b = 3, at x = 4 the prediction is 11.","Implement predictions and MSE in Python without a library. For x=2, y=8, w=3, b=1 calculate loss.","Prediction 7; squared error 1.","regression",["loss"]],
-["classification","Classification","What does a classifier probability represent?","It estimates the probability of a class conditional on observed inputs, under the learned model.","A decision threshold converts a probability into a label. The appropriate threshold depends on false-positive and false-negative costs, and probabilities should be calibrated before interpretation.","A fraud model estimates P(fraud | transaction) = 0.7.","If missing fraud is costly, how could threshold selection change?","Consider lowering the threshold to catch more fraud, then quantify false positives and business cost.",undefined,["feature","loss"]],
-["precision","Precision and recall","If a classifier predicts 10 positives, 8 correct, and there are 12 actual positives, what are precision and recall?","Precision = 8/10 = 80%; recall = 8/12 ≈ 66.7%.","Precision asks how many positive predictions were correct. Recall asks how many actual positives we found. Different errors matter in different domains.","Medical screening may prioritize recall; a costly manual investigation may prioritize precision.","Compute F1 using these values.","2 × 0.8 × (2/3) / (0.8 + 2/3) ≈ 0.727.",undefined,["classification"]],
-["biasvariance","Bias and variance","How do underfitting and overfitting differ?","Underfitting misses important patterns; overfitting captures idiosyncrasies or noise that do not transfer.","A simple model can be systematically wrong (high bias). Flexible models can be sensitive to the sampled training set (high variance). The tradeoff depends on data, regularization, and inductive bias.","A constant sales forecast underfits a trend; a complex curve passing through every noisy observation may overfit.","Train a polynomial on noisy synthetic data and plot training and validation losses against degree.","Look for validation error rising even as training error falls.",undefined,["generalization"]],
-["rl","Reinforcement learning","What is a policy, and what makes reinforcement learning different from classification?","A policy maps observations or states to actions; RL seeks a policy that optimizes expected cumulative reward.","Actions can change future states, making outcomes depend on sequences rather than independent labeled examples. Exploration and delayed rewards complicate learning.","A robot chooses motions now that affect whether it can grasp a block later.","Define state, action and reward for a simulated balancing robot.","State: angle/angular velocity; action: motor command; reward: upright and controlled motion.", "feedback",["supervised"]],
-]},
-{domain:"Deep learning",module:"Neural foundations",level:1,rows:[
-["neuron","Artificial neuron","What computation does a simple artificial neuron perform?","It computes z = w·x + b, then applies an activation a = f(z).","Weights combine evidence from inputs; bias translates the threshold; activation introduces a nonlinear transformation. Stacking only affine layers would still yield a single affine mapping.","Inputs [2, 3], weights [1, -1], bias 2 give z = 1.","With ReLU and z = -4, what is the output?","ReLU(-4) = 0.","neuron",["regression"]],
-["activation","Nonlinearity","Why do neural networks need nonlinear activations?","Without nonlinearities, a composition of affine layers is equivalent to a single affine transformation.","Nonlinear activations let layers create new representations and piecewise nonlinear relationships, rather than merely reparameterizing a linear model.","XOR cannot be separated by one linear boundary but can be represented by a small nonlinear network.","Expand W₂(W₁x+b₁)+b₂.","(W₂W₁)x + (W₂b₁+b₂), another affine function.",undefined,["neuron"]],
-["gradient","Gradient descent","What is a gradient and why do we subtract it when minimizing a loss?","The gradient points in the locally steepest direction of increase. Subtracting a scaled gradient moves locally downhill.","For a differentiable loss L(w), w ← w - η∇L(w). The learning rate η controls step size; too large can overshoot; too small can be slow.","For L(w)=w², dL/dw=2w. At w=3 and η=0.1, new w=2.4.","Starting at w=2, η=0.25, perform two updates on L(w)=w².","w₁=1, w₂=0.5.","gradient",["loss"]],
-["backprop","Backpropagation","How does backpropagation determine a gradient for each weight?","It applies the chain rule backward through the computational graph to calculate derivatives efficiently.","Each operation contributes a local derivative. Multiplying along paths and summing contributions tells us how an earlier variable affects the final loss. The optimizer then uses those gradients.","If y=wx, L=y², then dL/dw=2yx.","For x=3,w=2 find y,L,dL/dw.","y=6, L=36, derivative=2×6×3=36.","training",["gradient","neuron"]],
-["embedding","Embeddings","Why represent text or categories as vectors?","A vector representation turns discrete items into numerical objects the model can process and compare.","Embedding parameters can be learned so geometry encodes task-relevant relationships. Similarity is useful but does not guarantee truth or semantic equivalence.","A learned vector for 'cat' can be similar to 'dog' in a language model.","How would you compare two embedding vectors independent of length?","Cosine similarity: (a·b)/(||a|| ||b||).",undefined,["neuron"]],
-]},
-{domain:"Deep learning",module:"Transformers & generative AI",level:2,rows:[
-["token","Tokenization","Why do language models operate on tokens instead of words?","Tokens are units drawn from a finite vocabulary, often words, fragments, or punctuation.","A tokenizer maps variable-length text to integer IDs; the model uses embeddings for those IDs. Different tokenizers segment the same string differently.","Uncommon words can be split into familiar subword pieces.","Explain why character count is not token count.","Token boundaries depend on vocabulary and tokenization rules, so one token may contain multiple characters.",undefined,["embedding"]],
-["attention","Attention","What do queries, keys and values do in attention?","Queries represent what a position seeks; keys indicate what other positions offer; values carry information to combine.","Scores compare q and k (often dot products scaled by √d). Softmax converts scores to weights; weighted sums of values create context-dependent representations.","A pronoun can attend to a relevant earlier noun in context.","For weights [0.75,0.25] and scalar values [4,8], calculate weighted output.","0.75×4 + 0.25×8 = 5.","attention",["embedding"]],
-["transformer","Transformer architecture","What are the core components of a decoder-only transformer?","Token embeddings, position information, causal self-attention blocks, feed-forward networks, residual connections/normalization, and output logits.","Each block exchanges information across allowed previous positions, transforms each position, and passes representations onward. The output distribution predicts a next token.","An autoregressive model repeats next-token prediction with its growing context.","Sketch data flow from input text to the next-token distribution.","Text → tokens → embeddings → transformer blocks → logits → softmax/sampling.","transformer",["attention","token"]],
-["kv","KV cache","Why does a KV cache speed up autoregressive generation?","It reuses attention keys and values computed for earlier tokens so they need not be recomputed on each new decoding step.","Earlier token representations remain valid in ordinary causal decoding. Store K/V per layer; compute the new token's query/key/value and attend to cached plus new tokens. This trades memory for compute.","Generating long text reuses progressively more previous attention states.","What grows with context length even if the model weights are unchanged?","KV cache memory, typically proportional to token count for a fixed architecture.",undefined,["attention","transformer"]],
-]},
-{domain:"Mathematics",module:"Numbers & functions",level:1,rows:[
-["function","Functions","What makes a relationship a mathematical function?","A function assigns exactly one output to each allowed input.","The domain specifies inputs; the codomain specifies possible outputs. A function can be represented by an equation, table, rule or graph.","f(x)=2x+1 maps 3 to 7.","Is y²=x a function of x over all nonnegative x if both roots are allowed?","No: for x>0 there are two y values; restrict to one branch.",undefined],
-["log","Logarithms","What is log₁₀(1000), and what question does a logarithm answer?","3. A logarithm asks what exponent applied to the base gives the argument.","For b>0 and b≠1, log_b(x)=y iff bʸ=x. Logs convert products to sums for positive inputs, useful for growth and likelihood.","Log returns use ln(P₂/P₁) so consecutive returns add.","Compute log₂(32) and ln(e²).","5 and 2."],
-["rate","Percentage change","How do you compute percentage change, and why is a 50% loss not recovered by a 50% gain?","(new−old)/old ×100%, for a nonzero baseline. After a loss, the gain is measured from a smaller base.","Multiplicative factors compound: 100 × 0.5 × 1.5 = 75. To recover from 50 to 100 requires doubling.","A price rises from 80 to 100: +25%.","A price falls 20%, then rises 20%. Net change?","0.8×1.2=0.96, a 4% loss."],
-["trig","Trigonometry","What do sin θ, cos θ and tan θ represent on a right triangle?","sin θ=opposite/hypotenuse; cos θ=adjacent/hypotenuse; tan θ=opposite/adjacent.","The ratios depend on the angle rather than triangle size because similar triangles have proportional sides. Sine and cosine also describe unit-circle coordinates.","A robot arm length 2 at 30° has horizontal projection 2cos30° and vertical projection 2sin30°.","Find the projections for 2 units at 30°.","Horizontal √3≈1.732; vertical 1.","trig"],
-["vectors","Vectors and dot product","What does a dot product tell you geometrically?","a·b = ||a||||b||cos θ, measuring alignment weighted by vector magnitudes.","Multiplying corresponding components and summing measures projection. For perpendicular vectors, the dot product is zero; normalized vectors give cosine similarity.","Similarity of embeddings can be based on a dot product.","Compute [3,4]·[4,-3]. What angle?","12−12=0; perpendicular (90°)."],
-["matrix","Matrices","What does matrix-vector multiplication mean geometrically?","It forms a linear combination of the matrix columns using the vector components.","A matrix represents a linear transformation: scaling, rotating, shearing or mapping dimensions. The columns show where basis vectors go.","A 2D rotation matrix maps coordinates to rotated coordinates.","Apply [[2,0],[0,3]] to [4,5].","[8,15].",undefined,["vectors"]],
-]},
-{domain:"Mathematics",module:"Calculus & probability",level:2,rows:[
-["derivative","Derivatives","What is a derivative from first principles?","The limit of the change in output divided by a change in input as that input change approaches zero.","Average slope over h is (f(x+h)−f(x))/h. Its limit (when it exists) gives instantaneous slope. For multiple variables, partial derivatives hold others constant.","Velocity is the derivative of position with respect to time.","Derive d(x²)/dx using the limit definition.","((x+h)²−x²)/h = 2x+h → 2x.",undefined,["function"]],
-["chain","Chain rule","If y=(3x+1)², how do you compute dy/dx?","dy/dx = 2(3x+1)×3 = 6(3x+1).","A small change in x changes u=3x+1, which changes y=u². Multiplying the local rates of change gives the total rate.","Backpropagation chains derivatives through layers.","Compute derivative of (x²+2)³.","3(x²+2)²×2x = 6x(x²+2)².",undefined,["derivative"]],
-["prob","Probability","Why do mutually exclusive outcomes have additive probabilities?","The probability of their union is the sum, because they cannot overlap.","Probability formalizes uncertainty. General addition rule is P(A∪B)=P(A)+P(B)−P(A∩B). Nonoverlap makes the intersection zero.","A fair die has P(1 or 2)=2/6.","If P(A)=0.4,P(B)=0.5,P(A∩B)=0.2, find P(A∪B).","0.7."],
-["bayes","Bayes' rule","How do you update a belief after receiving evidence?","P(H|E)=P(E|H)P(H)/P(E).","The posterior combines prior belief with how likely the evidence would be under the hypothesis, normalized by overall evidence probability.","A sensor alarm is interpreted differently depending on the base rate of faults.","Fault prior 0.01, alarm sensitivity 0.9, false alarm rate 0.1. P(fault|alarm)?","0.009/(0.009+0.099)=0.0833 ≈ 8.3%.",undefined,["prob"]],
-["variance","Variance","What does variance measure, and why square deviations?","Variance is the expected squared deviation from the mean; standard deviation is its square root.","Squaring prevents positive and negative deviations from canceling and gives large deviations more weight. Standard deviation restores original units.","Two return distributions may share a mean but have different volatility.","Population variance of [1,3,5]?","Mean 3; variance (4+0+4)/3=8/3."],
-]},
-{domain:"Computer science",module:"Computational foundations",level:1,rows:[
-["binary","Bits and bytes","Why can a computer represent arbitrary information with binary digits?","Binary encodes information as sequences of two distinguishable states. Encoding conventions map sequences to numbers, instructions, text or media.","A bit has two possible values. n bits have 2ⁿ distinct patterns, so enough bits can distinguish any finite set of possibilities.","8 bits can encode 256 different bit patterns.","How many distinct patterns can 10 bits represent?","2¹⁰=1024."],
-["algo","Algorithm","What makes an algorithm distinct from a specific implementation?","An algorithm is a precise method for transforming inputs into desired outputs; an implementation expresses it in a particular runtime or language.","Multiple programs can realize the same procedure. Reason about correctness, resources and assumptions separately from syntax.","Binary search is independent of whether you write Python or C++.","Explain binary search's key precondition.","The search space is ordered (or there is a monotone predicate)."],
-["complexity","Big-O notation","Why is binary search O(log n)?","Each comparison removes roughly half the search space. After k steps about n/2ᵏ remain; reaching 1 requires k≈log₂n.","Big-O describes an asymptotic upper bound, ignoring constants at scale. Actual performance also depends on overhead and memory.","Searching a sorted array of 1024 elements uses about 10 halving steps.","What happens to the number of halving steps if n doubles?","It increases by about one.",undefined,["algo"]],
-["memory","Memory and storage","What is the difference between RAM and persistent storage?","RAM is fast working memory, typically volatile; persistent storage retains data after power off.","Programs need fast access to active instructions and data and durable storage for long-lived information. Caches exploit locality between these levels.","A model's weights may be loaded from SSD into RAM or VRAM for inference.","Why can a model stored on disk exceed usable GPU memory?","Disk capacity does not equal active memory capacity; weights, activations and runtime overhead need accessible memory."],
-["process","Processes and threads","What does a thread share with other threads in its process?","Threads normally share process address space and resources but have their own execution stack and registers.","A process provides isolation; threads allow multiple execution flows within one process. Shared state requires synchronization to prevent races.","A web server may handle several requests concurrently.","Two threads increment shared counter simultaneously. What can go wrong?","Both read the same old value and overwrite one another, losing an update."],
-]},
-{domain:"Computer science",module:"System design",level:2,rows:[
-["cache","Caching","Why does caching improve latency, and what new problem does it introduce?","It avoids recomputing or refetching frequently reused data, trading memory and consistency complexity for latency.","A cache has a key, value, expiration and invalidation policy. Stale cached data may be wrong even if retrieval is fast.","Price data can be cached briefly, but freshness requirements matter.","What is a cache stampede?","Many requests concurrently miss an expired key and trigger the same expensive work."],
-["database","Indexes","Why can a database index speed up reads but slow down writes?","It maintains auxiliary structures that locate relevant records without scanning everything; writes must maintain those structures.","For example, B-tree indexes organize ordered keys for efficient lookup and ranges. Index choice depends on query patterns; not every index helps every query.","An index on (user_id, due_at) supports a user's review queue.","Why might a low-selectivity index be ignored?","A scan may be cheaper if the index matches a large fraction of rows."],
-["queue","Message queues","Why use a queue between services?","A queue decouples producers from consumers in time and helps buffer work and retries.","Messages can be processed asynchronously. Delivery semantics matter: at-least-once delivery can duplicate work, requiring idempotent consumers.","An upload pipeline queues image processing.","How would you make processing a retried job idempotent?","Use an operation ID and transactionally record its result before acknowledging it."],
-]},
-{domain:"Networking",module:"Internet fundamentals",level:1,rows:[
-["packet","Packets","Why is data on a network often divided into packets?","Packetization lets many flows share links and allows forwarding of bounded data units.","A packet carries headers and payload. Independent packets can experience different delays or loss; higher layers provide required ordering/reliability.","A webpage crosses several networks as many packets.","Does packet switching guarantee delivery and ordering?","No. Those guarantees depend on protocols above the network layer."],
-["dns","DNS","What happens when you enter a website hostname?","DNS resolves the hostname to records (often IP addresses), then the client can connect to the selected service.","A resolver checks cache and may query authoritative servers via the DNS hierarchy. TTL affects caching; CNAME aliases one name to another.","anki.ihusam.tech can be a CNAME pointing to a hosted service.","Why can a DNS change take time to be observed everywhere?","Resolvers may retain old records until TTL expires.","dns"],
-["tcpudp","TCP versus UDP","How do TCP and UDP differ at first principles?","TCP offers a reliable ordered byte stream with congestion and flow control; UDP sends independent datagrams without those guarantees.","TCP uses connection state, sequence numbers, acknowledgments and retransmission. UDP leaves ordering/reliability to the application when needed.","Web traffic often uses TCP or QUIC over UDP; real-time apps may choose datagrams.","Why can retransmission increase latency?","A receiver may wait for missing data; recovering it requires extra time.",undefined,["packet"]],
-["http","HTTP","What does an HTTP request contain?","A method, target, headers, and optionally a body. The server returns a response status, headers and optional body.","HTTP defines application semantics independently of the underlying transport version. GET retrieves a representation; POST submits data for processing.","GET /api/learning loads reviews; POST /api/learning records a rating.","Why shouldn't a GET endpoint mutate data?","GET is defined as safe; caching, prefetching and retries may trigger unexpected mutations.",undefined,["tcpudp"]],
-["tls","TLS","What does TLS protect, and what doesn't it protect?","TLS protects confidentiality and integrity in transit and authenticates the peer according to certificate validation.","A handshake establishes shared encryption keys; certificate checks help confirm server identity. Endpoints can still see plaintext and application bugs remain possible.","HTTPS is HTTP carried over TLS.","Does HTTPS guarantee a site is trustworthy?","No. It protects the connection to the authenticated site, not the site's business behavior.",undefined,["http"]],
-]},
-{domain:"Physics",module:"Motion and energy",level:1,rows:[
-["units","Units and dimensions","Why should you check the dimensions of an equation?","Terms being added or equated must have compatible dimensions; a dimensional check catches many errors.","Units express measurement conventions. Dimensions represent underlying quantities such as length, time and mass.","Velocity has dimensions length/time; acceleration length/time².","Check whether distance = velocity × time² is dimensionally valid.","No: velocity×time² has length×time, not length."],
-["newton","Forces and motion","What does Newton's second law tell us?","For constant mass in an inertial frame, net force equals mass times acceleration: F=ma.","Force does not cause velocity directly; it changes momentum. Zero net force means velocity stays constant, not necessarily zero.","A 2 kg cart with net 6 N accelerates at 3 m/s².","Find acceleration of a 4 kg object acted on by 20 N forward and 8 N backward.","Net 12 N, acceleration 3 m/s²."],
-["energy","Work and energy","What is mechanical work, and when is it zero?","For constant force, W=F·d. Only the force component along displacement does work.","Energy transfer can change kinetic or potential energy. A perpendicular force or zero displacement contributes zero work.","Holding a stationary heavy object involves biological effort, but zero mechanical work on the object.","A 10 N force moves a box 3 m at 60° to motion. Work?","10×3×cos60°=15 J."],
-["ohm","Ohm's law and power","How are voltage, current, resistance and power related for an ohmic resistor?","V=IR, P=VI=I²R=V²/R.","Voltage is potential difference, current is charge flow per time, resistance relates them for ohmic devices. Electrical power is energy transfer per time.","A 5 V supply across 100 Ω produces 0.05 A.","For a 100 Ω resistor across 5 V calculate power.","0.25 W. Select a suitable rating with margin.",undefined],
-]},
-{domain:"Economics & finance",module:"Economic thinking",level:1,rows:[
-["scarcity","Wants and scarcity","Why does economics begin with scarcity?","Human wants compete for limited resources, creating trade-offs.","Even with abundant goods, time, attention and productive resources are finite. Choices require deciding which wants receive resources.","Hiring an engineer for one project means less capacity for another.","Name an opportunity cost of studying robotics tonight.","The value of the best alternative use of that time, e.g. rest or a different project."],
-["opportunity","Opportunity cost","What is opportunity cost?","The value of the best forgone alternative when making a choice.","A choice costs more than money if time or resources could have been used elsewhere. Past sunk costs generally do not change future alternatives.","Buying a GPU uses money that could fund cloud experiments.","You spent AED 100 on a course you dislike. Should that expense determine whether you continue?","No; compare future costs and benefits, not the irrecoverable sunk cost.",undefined,["scarcity"]],
-["supplydemand","Supply and demand","Why does a competitive market price tend toward where supply meets demand?","At a given price, excess demand creates upward pressure and excess supply downward pressure, under certain assumptions.","Demand reflects willingness and ability to buy; supply reflects willingness and ability to sell. Market structure, frictions and policy can alter the outcome.","A sudden demand increase with unchanged supply can raise equilibrium price.","If production cost falls, what typically happens to supply at a given price?","It increases; all else equal equilibrium price tends to fall and quantity rises.","supply"],
-["incentive","Incentives","What is an incentive, and why does measuring one outcome change behavior?","An incentive changes the expected reward or cost of an action, influencing choices.","When a metric becomes a target, people may optimize it instead of the underlying goal. Design incentives around actual outcomes and guard against gaming.","Rewarding a support team only for number of closed tickets may reduce solution quality.","Give a metric and countermetric for AI customer support.","Resolution time plus verified resolution quality or repeat-contact rate."],
-["compound","Compound growth","Why does compound interest grow exponentially at a fixed positive per-period rate?","Each period applies growth to the current balance, including prior growth: A=P(1+r)ⁿ.","Repeated multiplication produces exponential growth, unlike adding the same amount each period. Rates and periods must match.","At 10% annually, 100 becomes 121 after two years.","Calculate 1000 at 5% for three years, before taxes/fees.","1000×1.05³=1157.625."],
-["risk","Risk and expected value","Why doesn't positive expected value guarantee a positive outcome?","Expected value is the probability-weighted average over possible outcomes; individual draws can differ greatly.","Variance, tail risk, correlation and exposure matter. A positive expected payoff can still be associated with substantial loss probabilities.","A 60% chance of +10 and 40% chance of −10 has EV +2.","A payoff is +20 with 25% probability and −5 otherwise. EV?","0.25×20−0.75×5=1.25.",undefined,["prob"]],
-]},
-{domain:"Robotics",module:"Physical intelligence",level:1,rows:[
-["loop","Feedback control","Why is a closed-loop controller more resilient than open-loop commands?","It measures actual behavior, compares it with desired behavior, and uses error to correct subsequent commands.","An open-loop controller assumes commands produce intended outcomes. Feedback compensates for disturbances and model errors, provided the loop is designed to remain stable.","A thermostat measures current temperature and adjusts heating.","Identify reference, sensor, error and actuator for motor position control.","Desired angle; encoder; desired−actual angle; motor driver.","feedback"],
-["kinematics","Kinematics","What is forward versus inverse kinematics?","Forward kinematics maps joint configuration to end-effector pose; inverse kinematics finds joints achieving a pose.","Geometry relates rigid links and rotations. IK can have multiple, one or zero solutions and must respect joint constraints.","A two-link planar arm's tip position is the vector sum of its links.","For one link of length 2 at 90° from +x, where is its tip?","(0,2), up to numeric precision.","trig",["trig"]],
-["pid","PID control","What do proportional, integral and derivative terms contribute?","P reacts to current error; I accumulates error to address steady-state offset; D responds to error change, often via filtered measurement.","A controller combines terms to command the actuator. Gain selection and timing affect stability, overshoot and response; integral windup requires care.","A position controller drives motor until the encoder matches the target.","What can happen if proportional gain is too high?","Overshoot or oscillation, potentially instability.","feedback",["loop"]],
-["edge","Edge AI","Why run inference on a robot rather than only in a datacenter?","Local inference can reduce network dependence and latency, increase availability, and keep observations nearby.","Trade-offs include RAM, power, thermal limits and compute. Separate high-level learned decisions from independently enforced low-level safety constraints.","A Jetson processes camera images while a microcontroller runs a tight motor loop.","What would you measure before deciding whether an edge model is viable?","Latency and jitter, task accuracy, sustained throughput, memory, power and temperature.","training"],
-]},
-{domain:"AI & ML",module:"Measuring predictions",level:2,rows:[
-  ["baseline","Baseline predictions","Why compare a classifier against a rule that ignores every feature?","A simple rule tells us how much of our score the class frequencies alone can explain.","When one outcome dominates, predicting it on every example can give high accuracy while missing all the rare cases. Measure both systems on the same held-out examples.","If 98 of 100 packages arrive on time, always predicting on time gets 98% accuracy.","With 180 ordinary orders and 20 urgent ones, how accurate is an always-ordinary rule? What fraction of urgent orders does it detect?","It gets 180/200 = 90% accuracy and catches 0/20 urgent orders. Its recall for urgent orders is zero.",undefined,["classification","precision"]],
-  ["calibration","Probability calibration","What should a well-calibrated forecast of 70% mean across many similar predictions?","The event should occur about seven times in ten among cases assigned that probability.","Group predictions by their predicted probability and compare that value with the observed frequency. A single outcome gives too little evidence to evaluate calibration.","On 100 days when rain is forecast at 30%, roughly 30 rainy days would fit the forecast.","A system predicts 80% for 250 cases. The event occurs 175 times. What is the observed rate and the gap?","175/250 = 70%. The forecast exceeds this by 10 percentage points in this sample.",undefined,["prob","classification"]],
-]},
-{domain:"Deep learning",module:"Training mechanics",level:2,rows:[
-  ["batch","Mini-batch updates","Why average gradients over a batch of examples?","The average gives a less noisy estimate of the training objective’s gradient than a single randomly sampled example typically gives.","Differentiating the mean of several losses gives the mean of their gradients. Sampling a subset reduces the work per update compared with using the whole dataset.","Two examples pull a weight in different directions. Their gradients of +6 and −2 give a mean gradient of +2.","Gradients are 2, 5 and −1. Starting at weight 4, take a gradient descent step with learning rate 0.1. What is the new weight?","The mean gradient is (2 + 5 − 1)/3 = 2. Subtract 0.1 × 2 from 4 to get 3.8.",undefined,["backprop","gradient"]],
-  ["residual","Residual connections","How does adding the input back to a block affect what it must learn?","For y = x + F(x), the block can learn just the correction F(x) needed to reach y.","When shapes match, the identity path passes the input through unchanged. It also provides a direct path for gradients through the addition.","A denoising block can estimate what to subtract from a noisy reading.","If x = [4, 8] and the desired output is [5, 6], what correction should the block produce? What happens when it outputs zero?","The correction is [1, −2]. A zero correction passes through [4, 8].",undefined,["vectors","backprop"]],
-]},
-{domain:"Mathematics",module:"Reasoning about data",level:2,rows:[
-  ["weighted-mean","Weighted averages","Why can averaging two group means give the wrong overall mean?","Each group mean represents a different number of observations. Weight each by its group size.","Multiplying each mean by its count recovers the group total. Divide the combined total by the combined count to give every observation equal influence.","One 10-minute trip and three 30-minute trips average 25 minutes.","Two students average 90 and eight students average 70. Find the class mean.","The total score is 2 × 90 + 8 × 70 = 740 across 10 students. The class mean is 74."],
-  ["dot-product","Vector dot products","How does the dot product measure the alignment of two nonzero vectors?","It equals the product of their lengths times the cosine of the angle between them.","Multiply corresponding coordinates and add. For fixed lengths the value is greatest in the same direction, zero at a right angle and negative for obtuse angles.","A horizontal force does zero work during a purely vertical displacement.","Compute [3, 4] · [4, −3]. What angle separates the vectors?","3 × 4 + 4 × (−3) = 0. Both vectors have positive length, so the angle is 90°.",undefined,["vectors","trig"]],
-]},
-{domain:"Computer science",module:"Reliable systems",level:2,rows:[
-  ["atomicity","Atomic updates","What should happen if a database saves a review but fails to update the card’s schedule in the same transaction?","An atomic transaction rolls back both changes on failure.","The two writes describe one event. Committing only one leaves the history and the next due date inconsistent.","A transfer between accounts requires a debit and a credit to succeed together.","A transaction subtracts 4 from a balance of 10, then fails before crediting another balance of 3. Give both balances after rollback.","The original balances remain 10 and 3. No partial update survives.",undefined,["database"]],
-  ["idempotence","Retrying writes","How can a server accept a retry without counting the same event twice?","Give each intended operation a stable identifier and process it at most once.","A response can be lost after a commit. Store the operation ID and result atomically with the change, then return the stored result on duplicate delivery.","A client resends the same review ID after a timeout. A unique constraint prevents a second history entry.","A counter starts at 5 and gets increment requests with IDs A, B, A and C. What is its final value with duplicate detection?","A, B and C are three distinct increments. The counter reaches 8.",undefined,["atomicity","queue"]],
-]},
-{domain:"Networking",module:"Network performance",level:2,rows:[
-  ["latency-bandwidth","Latency and bandwidth","Why can a faster link make little difference to the time taken by a tiny request?","The time to travel to the peer and back can dominate the time spent transferring bytes.","A simple model for a response on an open connection is one round trip plus payload bits divided by throughput. It assumes negligible server work and no competing traffic.","A 1,000-bit reply at 1 megabit per second needs 1 millisecond of transfer time on top of the round trip.","Estimate the time to receive 2 megabits at 10 megabits per second with a 50 ms round trip.","Transfer takes 2/10 = 0.2 seconds. Add 50 ms for an estimated total of 250 ms.",undefined,["packet","rate"]],
-  ["serial-roundtrips","Sequential requests","Why can independent requests finish sooner when sent together?","Their waiting times can overlap when the link and server have enough capacity.","A dependent request must wait for an earlier result. Independent requests can be in flight at the same time, so the slowest dependency chain sets the lower bound.","A profile and preferences can load together when both use the same known user ID.","Requests A and B take 70 and 90 ms. C takes 30 ms and requires both. With no contention, compare parallel A and B with doing all three in sequence.","Parallel takes max(70, 90) + 30 = 120 ms. Sequential takes 70 + 90 + 30 = 190 ms.",undefined,["latency-bandwidth","http"]],
-]},
-{domain:"Physics",module:"Motion in practice",level:2,rows:[
-  ["momentum","Momentum and impulse","How can the same force cause a larger change in momentum?","Apply the same net force in the same direction for longer. For constant force, impulse equals force times elapsed time.","Net force is the rate of change of momentum. Its integral over time gives the total change in momentum.","A cart pushed with 2 N for 3 seconds gains 6 kg·m/s of momentum along the push.","A 2 kg cart starts at rest. A constant horizontal net force of 6 N acts for 4 seconds. Find its final speed.","Impulse is 24 N·s. Divide the final momentum of 24 kg·m/s by 2 kg to get 12 m/s.",undefined,["newton"]],
-  ["levers","Torque and leverage","Why is a door easier to open when you push near the handle?","A larger perpendicular distance from the hinge to the force’s line of action gives a larger torque for the same force.","Torque magnitude equals force times perpendicular distance to the axis. A force aimed directly at the hinge has zero lever arm.","A perpendicular push of 10 N at 0.8 m produces 8 N·m of torque.","What perpendicular force produces the same 8 N·m when applied 0.2 m from the hinge?","Divide torque by distance. 8 N·m / 0.2 m = 40 N.",undefined,["newton","units"]],
-]},
-{domain:"Economics & finance",module:"Decisions at the margin",level:2,rows:[
-  ["marginal","Marginal cost","How do you find the extra cost of producing one more unit?","Subtract total cost at the current output from total cost at one additional unit.","A cost that stays fixed across both output levels cancels. An extra unit may still trigger a new cost, such as another shift.","A bakery spends 100 to make 20 loaves and 103 to make 21. The extra loaf costs 3.","Total cost rises from 240 to 258 when output grows from 30 to 33 units. What is the average extra cost per added unit?","The extra cost is 18 across three units, or 6 per added unit. The individual costs may differ.",undefined,["scarcity"]],
-  ["sunk-cost","Sunk costs","Why should an unrecoverable past cost drop out of a decision about the next hour?","It stays the same across every option available now.","Compare the future benefits and remaining costs of each option. Past spending can provide information, but it cannot be recovered by choosing a less valuable next step.","You can leave a disappointing film and use the remaining hour elsewhere even if the ticket is nonrefundable.","You spent 5 hours on a prototype. Finishing needs 4 more hours. A replacement with identical results takes 3 hours. With no other costs, which saves time?","Switching saves one hour. The five hours already spent are common to both choices.",undefined,["opportunity"]],
-]},
-{domain:"Robotics",module:"Sensing and actuation",level:2,rows:[
-  ["encoder","Wheel encoders","How can a controller estimate travel distance from wheel rotation?","Multiply the fraction of a revolution measured by the encoder by the wheel circumference.","With rolling contact and no slip, one full turn advances one circumference. Slippage or a wrong wheel radius creates a distance error.","A 0.6 m circumference and 300 counts per turn give 0.002 m per count.","A wheel has circumference 0.8 m and reports 400 counts per turn. How far does it roll in 150 counts?","The wheel turns 150/400 = 0.375 revolutions. Travel is 0.375 × 0.8 = 0.30 m.",undefined,["kinematics"]],
-  ["gear-ratio","Gear reduction","How does a smaller driving gear change the speed and torque of a larger driven gear?","The driven gear rotates more slowly and delivers more torque, assuming an ideal gear pair.","Meshing teeth pass the contact point at the same rate. A gear with more teeth takes longer to complete a turn. Conservation of power trades angular speed for torque in the ideal case.","A 12-tooth gear driving a 36-tooth gear gives one output turn per three input turns.","A 10-tooth gear turns at 600 rpm with 0.2 N·m of torque. It drives a 50-tooth gear. Find the ideal output speed and torque magnitudes.","The reduction is 50/10 = 5. Output speed is 600/5 = 120 rpm and torque is 0.2 × 5 = 1 N·m.",undefined,["levers","energy"]],
-]},
-];
-export const seeds:Concept[] = groups.flatMap(g=>g.rows.map(r=>({id:r[0],domain:g.domain,module:g.module,level:g.level,title:r[1],question:r[2],answer:r[3],explanation:r[4],example:r[5],exercise:r[6],solution:r[7],diagram:r[8],prerequisites:r[9]})));
-export type Rating = "again"|"hard"|"good"|"easy";
-export type Schedule = {due:number; interval:number; ease:number; reps:number; lapses:number; marked:boolean; last?:number; lastRating?:Rating};
-export type Item = Concept & {schedule:Schedule};
-export const newSchedule=():Schedule=>({due:0,interval:0,ease:2.5,reps:0,lapses:0,marked:false});
-const DAY=86400000;
-export function schedule(s:Schedule,r:Rating,now=Date.now()):Schedule {
-  let interval:number, ease=s.ease, lapses=s.lapses;
-  if(r==="again"){ease=Math.max(1.3,ease-.2);interval=10/1440;lapses++}
-  else if(r==="hard"){ease=Math.max(1.3,ease-.15);interval=s.interval<1?0.25:Math.max(1,Math.round(s.interval*1.2))}
-  else if(r==="good"){interval=s.interval<1?1:s.interval===1?3:Math.max(2,Math.round(s.interval*ease))}
-  else {ease=Math.min(3.2,ease+.15);interval=s.interval<1?4:Math.max(4,Math.round(s.interval*ease*1.3))}
-  interval=Math.min(3650,interval);
-  return {...s,due:now+interval*DAY,interval,ease,reps:s.reps+1,lapses,last:now,lastRating:r}
+export const stages = ["Foundation", "Intermediate", "Advanced"];
+export const paths = curriculum;
+export const seeds: Concept[] = paths.flatMap(({ domain, modules }) =>
+  modules.flatMap(({ name, level, cards }) =>
+    cards.map((card) => ({ ...card, domain, module: name, level })),
+  ),
+);
+const byId = new Map(seeds.map((card) => [card.id, card]));
+export const stepById = new Map(
+  paths.flatMap((path) =>
+    path.modules.flatMap((module) => module.cards).map((card, index) => [card.id, index + 1] as const),
+  ),
+);
+
+// Weave the subjects one lesson at a time. Each subject stays in reading order,
+// and bridges (such as derivatives before gradient descent) come first.
+function studyOrder() {
+  const rank = new Map<string, number>();
+  const remaining = [...seeds].sort((a, b) => stepById.get(a.id)! - stepById.get(b.id)!);
+  while (remaining.length) {
+    const visited = new Set<string>();
+    const index = remaining.findIndex((card) => {
+      if (visited.has(card.domain)) return false;
+      visited.add(card.domain);
+      return card.prerequisites?.every((id) => rank.has(id)) ?? true;
+    });
+    if (index < 0) throw Error("Missing or cyclic prerequisite at " + remaining[0].id);
+    const [card] = remaining.splice(index, 1);
+    rank.set(card.id, rank.size);
+  }
+  return rank;
 }
-export const formatInterval=(s:Schedule,r:Rating)=>{const i=schedule(s,r,0).interval;return i<1/24?Math.round(i*1440)+" min":i<1?Math.round(i*24)+"h":i+"d"};
-export function queue(items:Item[],now=Date.now()) {return items.filter(i=>i.schedule.due<=now).sort((a,b)=>{
-  const score=(x:Item)=> (x.schedule.marked?1e8:0)+(x.schedule.reps>0?1e7:0)+(x.schedule.lapses*1e5)+(x.schedule.due>0?Math.min(1e6,(now-x.schedule.due)/60):0)-x.level*100;
-  return score(b)-score(a)
-})}
+const order = studyOrder();
+export type Rating = "again" | "hard" | "good" | "easy";
+export type Schedule = {
+  due: number;
+  interval: number;
+  ease: number;
+  reps: number;
+  lapses: number;
+  marked: boolean;
+  last?: number;
+  lastRating?: Rating;
+};
+export type Item = Concept & { schedule: Schedule };
+export const newSchedule = (): Schedule => ({
+  due: 0,
+  interval: 0,
+  ease: 2.5,
+  reps: 0,
+  lapses: 0,
+  marked: false,
+});
+const DAY = 86400000;
+export function schedule(s: Schedule, r: Rating, now = Date.now()): Schedule {
+  let interval: number,
+    ease = s.ease,
+    lapses = s.lapses;
+  if (r === "again") {
+    ease = Math.max(1.3, ease - 0.2);
+    interval = 10 / 1440;
+    lapses++;
+  } else if (r === "hard") {
+    ease = Math.max(1.3, ease - 0.15);
+    interval = s.interval < 1 ? 0.25 : Math.max(1, Math.round(s.interval * 1.2));
+  } else if (r === "good") {
+    interval = s.interval < 1 ? 1 : s.interval === 1 ? 3 : Math.max(2, Math.round(s.interval * ease));
+  } else {
+    ease = Math.min(3.2, ease + 0.15);
+    interval = s.interval < 1 ? 4 : Math.max(4, Math.round(s.interval * ease * 1.3));
+  }
+  interval = Math.min(3650, interval);
+  return {
+    ...s,
+    due: now + interval * DAY,
+    interval,
+    ease,
+    reps: s.reps + 1,
+    lapses,
+    last: now,
+    lastRating: r,
+  };
+}
+export const formatInterval = (s: Schedule, r: Rating) => {
+  const i = schedule(s, r, 0).interval;
+  return i < 1 / 24 ? Math.round(i * 1440) + " min" : i < 1 ? Math.round(i * 24) + "h" : i + "d";
+};
+// A saved copy of an older lesson owns its schedule. The current curriculum
+// supplies the text and position. User-created cards keep all their own fields.
+export function currentLesson(item: Item): Item {
+  const card = byId.get(item.id);
+  return card ? { ...card, schedule: item.schedule } : item;
+}
+
+export function mergeLibrary(stored: Item[]): Item[] {
+  const items = new Map(seeds.map((card) => [card.id, { ...card, schedule: newSchedule() }]));
+  for (const item of stored) items.set(item.id, currentLesson(item));
+  return Array.from(items.values());
+}
+
+export function queue(items: Item[], now = Date.now()) {
+  const score = (x: Item) =>
+    (x.schedule.marked ? 1e8 : 0) +
+    (x.schedule.reps > 0 ? 1e7 : 0) +
+    x.schedule.lapses * 1e5 +
+    (x.schedule.due > 0 ? Math.min(1e6, (now - x.schedule.due) / 60) : 0) -
+    x.level * 100;
+  return items
+    .filter((i) => i.schedule.due <= now)
+    .sort((a, b) => {
+      if (!a.schedule.reps && !b.schedule.reps && !a.schedule.marked && !b.schedule.marked) {
+        const first = order.get(a.id),
+          second = order.get(b.id);
+        if (first !== undefined && second !== undefined) return first - second;
+        // Keep personal cards accessible alongside the built-in material.
+        if (first === undefined && second !== undefined) return -1;
+        if (second === undefined && first !== undefined) return 1;
+      }
+      return score(b) - score(a);
+    });
+}
+
+// Apply the new-card allowance after selecting a subject. Previously the
+// first ten mixed cards could leave a chosen subject with no study button.
+export function sessionCards(due: Item[], newDone: number, subject = "All subjects") {
+  const scope = due.filter((c) => subject === "All subjects" || c.domain === subject);
+  const reviews = scope.filter((c) => c.schedule.marked || c.schedule.reps > 0);
+  const fresh = scope.filter((c) => !c.schedule.marked && !c.schedule.reps);
+  return [...reviews, ...fresh.slice(0, Math.max(0, 10 - newDone))];
+}
+
 export function validateConcept(input: unknown): Concept {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw Error("A concept must be an object");
   const x = input as Record<string, unknown>;
@@ -158,13 +166,33 @@ export function validateConcept(input: unknown): Concept {
     return value.trim();
   }
   const result: Concept = {
-    id: crypto.randomUUID(), level: x.level === 2 || x.level === 3 ? x.level : 1,
-    title: field("title"), question: field("question"), answer: field("answer"),
-    explanation: field("explanation"), example: field("example"), exercise: field("exercise"),
-    solution: field("solution"), domain: field("domain"), module: field("module"),
+    id: crypto.randomUUID(),
+    level: x.level === 2 || x.level === 3 ? x.level : 1,
+    title: field("title"),
+    question: field("question"),
+    answer: field("answer"),
+    explanation: field("explanation"),
+    example: field("example"),
+    exercise: field("exercise"),
+    solution: field("solution"),
+    domain: field("domain"),
+    module: field("module"),
   };
-  const diagrams = ["model","training","neuron","gradient","regression","attention","transformer","dns","feedback","trig","supply"];
+  const diagrams = [
+    "model",
+    "training",
+    "neuron",
+    "gradient",
+    "regression",
+    "attention",
+    "transformer",
+    "dns",
+    "feedback",
+    "trig",
+    "supply",
+  ];
   if (typeof x.diagram === "string" && diagrams.includes(x.diagram)) result.diagram = x.diagram;
-  if (Array.isArray(x.prerequisites)) result.prerequisites = x.prerequisites.filter(v => typeof v === "string").slice(0,20);
+  if (Array.isArray(x.prerequisites))
+    result.prerequisites = x.prerequisites.filter((v) => typeof v === "string").slice(0, 20);
   return result;
 }

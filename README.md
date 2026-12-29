@@ -4,6 +4,14 @@ A private spaced-repetition library with active recall, worked exercises and AI-
 
 The sections below describe the original Sites starter and local development. Production runs the independent authentication layer in `worker/auth.ts` before vinext handles requests. The Sites identity and connector examples apply only to the original hosting environment and development preview.
 
+## Learning paths
+
+Choose **Start learning** on Today for a mixture of subjects, or open a subject and choose **Start learning** there to stay in that course. **Course outline** lists six modules, their learning goals and a further reading link. Each subject has 24 lessons, including a final applied problem. You can also read ahead in the library.
+
+The first encounter teaches the idea with an example. **Try from memory** hides the lesson. Explain the answer, reveal it, work through the exercise and rate your recall. The next scheduled review begins with the question. Up to ten ordinary new cards are introduced each day across all subjects. Due reviews and manually prioritized cards remain available.
+
+[The curriculum](lib/curriculum.json) defines the order within each subject. Mixed sessions interleave new lessons while respecting prerequisite links across courses. Subject sessions allow direct study with expandable background notes for unseen prerequisites. Keep lesson IDs stable when editing the curriculum. Existing schedules attach to these IDs, while personal cards retain their own content.
+
 ## Prerequisites
 
 - Node.js `>=22.13.0`
