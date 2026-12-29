@@ -156,7 +156,7 @@
 }
 .sync-dot.error,
 .sync-dot.local {
-  background: #ab4e24;
+  background: var(--warning);
 }
 .notice,
 .toast {
@@ -183,7 +183,7 @@
   width: max-content;
   max-width: 94vw;
   padding: 6px 6px 6px 20px;
-  color: white;
+  color: var(--sheet);
   background: var(--ink);
 }
 
@@ -798,7 +798,7 @@ kbd {
 }
 .form-error {
   font-size: 15px;
-  color: #983c37;
+  color: var(--warning);
   margin-top: 12px;
 }
 
@@ -834,7 +834,7 @@ kbd {
     max-width: 430px;
   }
 }
-@media (max-width: 740px) {
+@media (max-width: 790px) {
   .topbar {
     flex-wrap: wrap;
     padding-top: max(18px, env(safe-area-inset-top));
@@ -1059,11 +1059,12 @@ kbd {
   flex: none;
   font-size: 21px;
 }
-.course details,
+.course > details,
 .background-reading {
   margin-top: 18px;
 }
 .course summary,
+.checkpoint summary,
 .background-reading summary {
   color: var(--purple);
   cursor: pointer;
@@ -1093,6 +1094,23 @@ kbd {
   color: var(--muted);
   font-size: 14px;
 }
+.course li small {
+  flex: none;
+}
+.checkpoint {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.course .checkpoint {
+  margin-top: 6px;
+}
+.checkpoint p,
+.course .checkpoint p {
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.65;
+  margin: 8px 0;
+}
 .course li p,
 .background-reading p {
   margin-top: 6px;
@@ -1112,7 +1130,7 @@ kbd {
 .first-read .primary {
   margin-top: 28px;
 }
-@media (max-width: 740px) {
+@media (max-width: 790px) {
   .course-summary {
     flex-direction: column;
     align-items: flex-start;
@@ -1124,5 +1142,14 @@ kbd {
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
+  }
+}
+
+@media (max-width: 450px) {
+  .top-actions .secondary span {
+    display: none;
+  }
+  .top-actions .secondary {
+    width: 40px;
   }
 }

@@ -1,5 +1,7 @@
+import { themeScript } from "../lib/theme.mjs";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 
+const themeHash = createHash("sha256").update(themeScript).digest("base64");
 const cookieName = "__Host-anki";
 const lifetime = 30 * 86400;
 const noStore = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
@@ -44,10 +46,14 @@ function authPage(setup: boolean, status = 200, message = "") {
   return new Response(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${setup ? "Set your password" : "Sign in"} · Anki</title><link rel="icon" href="/favicon.svg">
+<script>${themeScript}</script>
 <link rel="preload" href="/type/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/paper.css"></head>
 <body class="auth"><main>
-<header class="brand"><span aria-hidden="true" class="book-mark"></span>Anki</header>
+<header class="auth-heading"><div class="brand"><span aria-hidden="true" class="book-mark"></span>Anki</div>
+<label class="appearance" title="Appearance"><select aria-label="Appearance" data-appearance-picker>
+<option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
+</select></label></header>
 <h1>${setup ? 'Set your <span class="underlined">password</span>' : 'Welcome <span class="underlined">back.</span>'}</h1>
 <p>${setup ? "Use your sign-in key the first time. Keep it as a backup if you forget your password." : "Sign in to pick up where you left off."}</p>
 <form method="post" action="${setup ? "/password" : "/login"}">
@@ -63,7 +69,7 @@ ${message ? '<p role="alert">'+message+'</p>' : ''}<button class="primary">${set
 <a href="${setup ? "/" : "/password"}">${setup ? "Back to Anki" : "Set or reset password"}</a>
 </main></body></html>`, {
     status, headers: { ...noStore, "Content-Type": "text/html; charset=utf-8",
-      "Content-Security-Policy": "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+      "Content-Security-Policy": `default-src 'none'; script-src 'sha256-${themeHash}'; style-src 'self'; font-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
     },
   });
 }

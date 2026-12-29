@@ -1,8 +1,8 @@
 import { domains } from "../lib/learning";
 
 // Leave a little space between the ink and the lavender wash, like two passes on paper.
-const wash = "#c8b1f5";
-const paper = "#fffefa";
+const wash = "var(--wash)";
+const paper = "var(--sheet)";
 const drawings = {
   brain: (
     <g transform="rotate(-9 32 32)">
@@ -97,7 +97,7 @@ export function SubjectDrawing({ name }: { name: string }) {
       className="drawing"
       aria-hidden="true"
       viewBox="0 0 64 64"
-      stroke="#201a26"
+      stroke="var(--ink)"
       strokeWidth="2.3"
       fill="none"
       strokeLinecap="round"

@@ -2,6 +2,8 @@ import { env } from "cloudflare:workers";
 import {
   seeds,
   mergeLibrary,
+  stepById,
+  type SavedSchedule,
   currentLesson,
   newSchedule,
   schedule,
@@ -21,19 +23,30 @@ function db() {
 function parse(row: RecordRow): Item {
   return { ...JSON.parse(row.concept), schedule: JSON.parse(row.schedule) };
 }
-export async function readState(user: string) {
+// The browser already has a versioned copy of the course text. Send only
+// persisted schedules, personal cards and history on its initial sync.
+export async function readProgress(user: string) {
   const rows = await db()
     .prepare("SELECT card_id,concept,schedule FROM cards WHERE user_id=?")
     .bind(user)
     .all<RecordRow>();
-  const items = mergeLibrary(rows.results.map(parse));
+  const schedules: SavedSchedule[] = [];
+  const items: Item[] = [];
+  for (const row of rows.results) {
+    if (stepById.has(row.card_id)) schedules.push([row.card_id, JSON.parse(row.schedule)]);
+    else items.push(parse(row));
+  }
   const history = await db()
     .prepare(
       "SELECT id,card_id AS cardId,rating,reviewed_at AS at FROM reviews WHERE user_id=? ORDER BY reviewed_at DESC LIMIT 10000",
     )
     .bind(user)
     .all<Review>();
-  return { items, history: history.results };
+  return { items, schedules, history: history.results };
+}
+export async function readState(user: string) {
+  const { items, schedules, history } = await readProgress(user);
+  return { items: mergeLibrary(items, schedules), history };
 }
 async function find(user: string, id: string): Promise<Item> {
   const row = await db()

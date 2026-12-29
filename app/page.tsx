@@ -37,6 +37,7 @@ import {
   validateConcept,
   type Concept,
   type Item,
+  type SavedSchedule,
   type Rating,
 } from "../lib/learning";
 type Review = { id: string; cardId: string; rating: Rating; at: number };
@@ -115,13 +116,13 @@ function Diagram({ type }: { type?: string }) {
                 : "A fitted linear model"}
         </div>
         <svg viewBox="0 0 480 200" role="img" aria-label={type + " concept diagram"}>
-          <g stroke="#cbc6d2" strokeWidth="1.3" fill="none">
+          <g stroke="var(--muted)" strokeWidth="1.3" fill="none">
             <path d="M50 15V166H448" />
             <path d="M50 116H448M50 66H448" strokeDasharray="4 6" opacity=".55" />
           </g>
           {type === "regression" ? (
             <>
-              <path d="M60 151L426 35" stroke="#7350c3" strokeWidth="3" />
+              <path d="M60 151L426 35" stroke="var(--purple)" strokeWidth="3" />
               {[
                 [93, 146],
                 [150, 111],
@@ -130,51 +131,51 @@ function Diagram({ type }: { type?: string }) {
                 [325, 76],
                 [395, 38],
               ].map(([x, y], i) => (
-                <circle key={i} cx={x} cy={y} r="5" fill="#a98eee" />
+                <circle key={i} cx={x} cy={y} r="5" fill="var(--accent)" />
               ))}
-              <text x="300" y="48" fontSize="13" fill="#7350c3">
+              <text x="300" y="48" fontSize="13" fill="var(--purple)">
                 ŷ = wx + b
               </text>
             </>
           ) : type === "gradient" ? (
             <>
-              <path d="M75 27Q245 251 418 27" stroke="#7350c3" fill="none" strokeWidth="3" />
-              <circle cx="370" cy="84" r="6" fill="#201a26" />
-              <circle cx="324" cy="120" r="5" fill="#7350c3" />
-              <path d="M362 92L331 115l10 -1" fill="none" stroke="#201a26" strokeWidth="2" />
-              <text x="285" y="60" fontSize="13" fill="#201a26">
+              <path d="M75 27Q245 251 418 27" stroke="var(--purple)" fill="none" strokeWidth="3" />
+              <circle cx="370" cy="84" r="6" fill="var(--ink)" />
+              <circle cx="324" cy="120" r="5" fill="var(--purple)" />
+              <path d="M362 92L331 115l10 -1" fill="none" stroke="var(--ink)" strokeWidth="2" />
+              <text x="285" y="60" fontSize="13" fill="var(--ink)">
                 − learning rate × gradient
               </text>
             </>
           ) : type === "supply" ? (
             <>
-              <path d="M70 145L420 28" stroke="#7350c3" strokeWidth="3" />
-              <path d="M70 28L420 145" stroke="#201a26" strokeWidth="3" />
-              <circle cx="245" cy="86.5" r="5" fill="#201a26" />
-              <text x="356" y="26" fontSize="13" fill="#7350c3">
+              <path d="M70 145L420 28" stroke="var(--purple)" strokeWidth="3" />
+              <path d="M70 28L420 145" stroke="var(--ink)" strokeWidth="3" />
+              <circle cx="245" cy="86.5" r="5" fill="var(--ink)" />
+              <text x="356" y="26" fontSize="13" fill="var(--purple)">
                 Supply
               </text>
-              <text x="345" y="159" fontSize="13" fill="#201a26">
+              <text x="345" y="159" fontSize="13" fill="var(--ink)">
                 Demand
               </text>
-              <text x="255" y="82" fontSize="13" fill="#201a26">
+              <text x="255" y="82" fontSize="13" fill="var(--ink)">
                 Equilibrium
               </text>
             </>
           ) : (
             <>
-              <path d="M70 166L340 166L340 40Z" fill="#eee5ff" stroke="#7350c3" strokeWidth="2" />
-              <path d="M112 166A42 42 0 0 0 108 149" fill="none" stroke="#201a26" strokeWidth="2" />
-              <text x="117" y="151" fontSize="14" fill="#201a26">
+              <path d="M70 166L340 166L340 40Z" fill="var(--pale)" stroke="var(--purple)" strokeWidth="2" />
+              <path d="M112 166A42 42 0 0 0 108 149" fill="none" stroke="var(--ink)" strokeWidth="2" />
+              <text x="117" y="151" fontSize="14" fill="var(--ink)">
                 θ
               </text>
-              <text x="172" y="191" fontSize="14" fill="#7350c3">
+              <text x="172" y="191" fontSize="14" fill="var(--purple)">
                 L cos θ
               </text>
-              <text x="350" y="105" fontSize="14" fill="#7350c3">
+              <text x="350" y="105" fontSize="14" fill="var(--purple)">
                 L sin θ
               </text>
-              <text x="183" y="90" fontSize="14" fill="#7350c3">
+              <text x="183" y="90" fontSize="14" fill="var(--purple)">
                 L
               </text>
             </>
@@ -184,6 +185,31 @@ function Diagram({ type }: { type?: string }) {
     );
   return null;
 }
+const checkpoints = new Map(
+  paths.flatMap(({ modules }) =>
+    modules.flatMap(({ cards, checkpoint, level }) =>
+      checkpoint ? [[cards[cards.length - 1].id, { ...checkpoint, stage: stages[level - 1] }] as const] : [],
+    ),
+  ),
+);
+
+function Checkpoint({ id }: { id: string }) {
+  const check = checkpoints.get(id);
+  if (!check) return null;
+  return (
+    <details className="checkpoint">
+      <summary>
+        {check.stage} checkpoint · {check.title}
+      </summary>
+      <p>{check.problem}</p>
+      <details>
+        <summary>Worked solution</summary>
+        <div className="solution">{check.solution}</div>
+      </details>
+    </details>
+  );
+}
+
 function Lesson({ item, exercise = true }: { item: Item; exercise?: boolean }) {
   const [solution, setSolution] = useState(false);
   return (
@@ -215,6 +241,7 @@ function Lesson({ item, exercise = true }: { item: Item; exercise?: boolean }) {
           {solution && <div className="solution">{item.solution}</div>}
         </section>
       )}
+      {exercise && <Checkpoint id={item.id} />}
     </div>
   );
 }
@@ -260,11 +287,11 @@ function App() {
     let alive = true;
     async function load() {
       try {
-        const r = await fetch("/api/learning", { cache: "no-store" });
+        const r = await fetch("/api/learning?view=progress", { cache: "no-store" });
         if (r.ok) {
-          const d = (await r.json()) as Data;
+          const { items, schedules, history } = (await r.json()) as Data & { schedules?: SavedSchedule[] };
           if (alive) {
-            setData(d);
+            setData({ items: mergeLibrary(items, schedules), history });
             setMode("cloud");
           }
           return;
@@ -323,7 +350,8 @@ function App() {
   const subjectQueue = sessionCards(allDue, newDone, domain);
   const path = paths.find((p) => p.domain === domain);
   const lessons = items.filter((c) => c.domain === domain && stepById.has(c.id));
-  const studied = lessons.filter((c) => c.schedule.reps > 0).length;
+  const reviewed = new Set(lessons.filter((c) => c.schedule.reps > 0).map((c) => c.id));
+  const studied = reviewed.size;
   const showPath = path && !query && filter === "All concepts";
   const current = items.find((c) => c.id === selected);
   const step = current && stepById.get(current.id);
@@ -341,20 +369,30 @@ function App() {
     timeZone: "Asia/Dubai",
   });
   const subjects = Array.from(new Set([...domains.map((x) => x.name), ...items.map((x) => x.domain)]));
-  const visible = items.filter(
-    (c) =>
-      (domain === "All subjects" || c.domain === domain) &&
-      (!query ||
-        [c.title, c.question, c.module, c.domain, c.explanation]
-          .join(" ")
-          .toLowerCase()
-          .includes(query.toLowerCase())) &&
-      (filter === "All concepts" ||
-        (filter === "Marked" && c.schedule.marked) ||
-        (filter === "Due" && c.schedule.due <= now) ||
-        (filter === "Unseen" && !c.schedule.reps) ||
-        (filter === "Reviewed" && c.schedule.reps > 0)),
-  );
+  const visible =
+    view !== "library"
+      ? []
+      : items.filter(
+          (c) =>
+            (domain === "All subjects" || c.domain === domain) &&
+            (!query ||
+              [c.title, c.question, c.module, c.domain, c.explanation]
+                .join(" ")
+                .toLowerCase()
+                .includes(query.toLowerCase())) &&
+            (filter === "All concepts" ||
+              (filter === "Marked" && c.schedule.marked) ||
+              (filter === "Due" && c.schedule.due <= now) ||
+              (filter === "Unseen" && !c.schedule.reps) ||
+              (filter === "Reviewed" && c.schedule.reps > 0)),
+        );
+  const groups = new Map<string, Item[]>();
+  for (const item of visible) {
+    const key = JSON.stringify([item.domain, item.module]);
+    const group = groups.get(key);
+    if (group) group.push(item);
+    else groups.set(key, [item]);
+  }
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [view, selected, reading]);
@@ -632,6 +670,19 @@ function App() {
           ))}
         </nav>
         <div className="top-actions">
+          <label className="appearance" title="Appearance">
+            <select
+              aria-label="Appearance"
+              data-appearance-picker=""
+              ref={(node) => {
+                if (node) node.value = document.documentElement.dataset.appearance || "system";
+              }}
+            >
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </label>
           <button
             className="icon-btn"
             title="Search concepts"
@@ -645,6 +696,7 @@ function App() {
           </button>
           <button
             className="secondary"
+            aria-label="New concept"
             onClick={() => {
               setFormError("");
               setImportMode(false);
@@ -652,7 +704,7 @@ function App() {
             }}
           >
             <Plus size={17} />
-            New concept
+            <span>New concept</span>
           </button>
         </div>
       </header>
@@ -825,14 +877,22 @@ function App() {
                       {path.modules.map((m, i) => (
                         <li key={m.name}>
                           <button
-                            onClick={() => document.getElementById("unit-" + m.cards[0].id)?.scrollIntoView()}
+                            onClick={() => {
+                              const target = document.getElementById("unit-" + m.cards[0].id);
+                              target?.focus({ preventScroll: true });
+                              target?.scrollIntoView();
+                            }}
                           >
                             <span>
                               {i + 1}. {m.name}
                             </span>
-                            <small>{stages[m.level - 1]}</small>
+                            <small>
+                              {stages[m.level - 1]} · {m.cards.filter((c) => reviewed.has(c.id)).length} of{" "}
+                              {m.cards.length} reviewed
+                            </small>
                           </button>
                           <p>{m.goal}</p>
+                          {m.checkpoint && <Checkpoint id={m.cards[m.cards.length - 1].id} />}
                         </li>
                       ))}
                     </ol>
@@ -865,12 +925,11 @@ function App() {
                   <p>Try another search or filter, or add a concept.</p>
                 </div>
               ) : (
-                Array.from(new Set(visible.map((c) => c.domain + "|" + c.module))).map((k) => {
-                  const list = visible.filter((c) => c.domain + "|" + c.module === k);
+                Array.from(groups, ([k, list]) => {
                   const course = paths.find((p) => p.domain === list[0].domain);
                   const unit = course?.modules.findIndex((m) => m.name === list[0].module) ?? -1;
                   return (
-                    <section key={k} id={"unit-" + list[0].id} className="module">
+                    <section key={k} id={"unit-" + list[0].id} tabIndex={-1} className="module">
                       <div className="module-heading">
                         <SubjectDrawing name={list[0].domain} />
                         <div>
@@ -882,7 +941,9 @@ function App() {
                               </>
                             )}
                             {domain === "All subjects" && <>{list[0].domain} · </>}
-                            {list.length} {list.length === 1 ? "concept" : "concepts"}
+                            {showPath && unit >= 0 && course
+                              ? `${course.modules[unit].cards.filter((c) => reviewed.has(c.id)).length} of ${course.modules[unit].cards.length} reviewed`
+                              : `${list.length} ${list.length === 1 ? "concept" : "concepts"}`}
                           </span>
                         </div>
                       </div>

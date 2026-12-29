@@ -17,7 +17,7 @@ test("Only the configured high-entropy credential is accepted", () => {
 });
 
 test("No anonymous data, including spoofed hosting headers", async () => {
-  for (const path of ["/api/learning", "/mcp", "/api/learning.rsc"]) {
+  for (const path of ["/api/learning", "/api/learning?view=progress", "/mcp", "/api/learning.rsc"]) {
     const res = await authenticate(req(path, { "oai-authenticated-user-id": "owner" }), {});
     assert.equal(res.status, 401);
     assert.match(res.headers.get("cache-control"), /no-store/);

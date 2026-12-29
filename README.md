@@ -6,7 +6,11 @@ The sections below describe the original Sites starter and local development. Pr
 
 ## Learning paths
 
-Choose **Start learning** on Today for a mixture of subjects, or open a subject and choose **Start learning** there to stay in that course. **Course outline** lists six modules, their learning goals and a further reading link. Each subject has 24 lessons, including a final applied problem. You can also read ahead in the library.
+Choose **Start learning** on Today for a mixture of subjects, or open a subject and choose **Start learning** there to stay in that course. Each of the eight subjects has 72 lessons across 18 modules. The Foundation, Intermediate and Advanced stages each contain six modules. **Course outline** lists the learning goals, review counts and a further reading link. Select a module to jump to its lessons.
+
+After lessons 24 and 48, try the optional checkpoint and open its worked solution to check your reasoning. You can also reach both checkpoints from the outline. Each subject ends with an applied project. Reading ahead and working on checkpoints leave the review schedule unchanged.
+
+Use the sun or moon beside the search button to choose **System**, **Light** or **Dark**. The same control is on the sign-in page. System follows the device by default. The browser remembers a manual selection when local storage is available.
 
 The first encounter teaches the idea with an example. **Try from memory** hides the lesson. Explain the answer, reveal it, work through the exercise and rate your recall. The next scheduled review begins with the question. Up to ten ordinary new cards are introduced each day across all subjects. Due reviews and manually prioritized cards remain available.
 

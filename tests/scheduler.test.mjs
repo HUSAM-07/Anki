@@ -6,7 +6,7 @@ const results=["again","hard","good","easy"].map(x=>schedule(a,x,now));
 assert.deepEqual(results.map(x=>x.due-now),[600000,21600000,86400000,345600000]);
 assert.equal(schedule(results[2],"good",now).interval,3);
 assert.equal(results[0].lapses,1);
-assert.equal(seeds.length,192);
+assert.equal(seeds.length,576);
 const ids=new Set(seeds.map(c=>c.id));
 assert.equal(ids.size,seeds.length);
 for(const card of seeds) {

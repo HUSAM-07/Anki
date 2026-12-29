@@ -1,8 +1,18 @@
-import { identity,readState,addConcepts,markConcept,rateConcept } from "../../../lib/store";
+import { identity, readState, readProgress, addConcepts, markConcept, rateConcept } from "../../../lib/store";
 import { generateDraft } from "../../../lib/generate";
 export const dynamic="force-dynamic";
 const json=(value:unknown,status=200)=>Response.json(value,{status,headers:{"Cache-Control":"no-store"}});
-export async function GET(req:Request){const user=identity(req);if(!user)return json({error:"Sign in to sync your learning progress."},401);try{return json(await readState(user))}catch(e){console.error(e);return json({error:"Unable to load your learning library."},500)}}
+export async function GET(req: Request) {
+  const user = identity(req);
+  if (!user) return json({ error: "Sign in to sync your learning progress." }, 401);
+  try {
+    const progressOnly = new URL(req.url).searchParams.get("view") === "progress";
+    return json(progressOnly ? await readProgress(user) : await readState(user));
+  } catch (e) {
+    console.error(e);
+    return json({ error: "Unable to load your learning library." }, 500);
+  }
+}
 export async function POST(req:Request){
  const user=identity(req);if(!user)return json({error:"Sign in to sync your learning progress."},401);
  const origin=req.headers.get("origin");if(origin&&origin!==new URL(req.url).origin)return json({error:"Cross-origin requests are not allowed."},403);

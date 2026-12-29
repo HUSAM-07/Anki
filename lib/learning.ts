@@ -118,8 +118,12 @@ export function currentLesson(item: Item): Item {
   return card ? { ...card, schedule: item.schedule } : item;
 }
 
-export function mergeLibrary(stored: Item[]): Item[] {
-  const items = new Map(seeds.map((card) => [card.id, { ...card, schedule: newSchedule() }]));
+export type SavedSchedule = [string, Schedule];
+export function mergeLibrary(stored: Item[], schedules: SavedSchedule[] = []): Item[] {
+  const progress = new Map(schedules);
+  const items = new Map(
+    seeds.map((card) => [card.id, { ...card, schedule: progress.get(card.id) ?? newSchedule() }]),
+  );
   for (const item of stored) items.set(item.id, currentLesson(item));
   return Array.from(items.values());
 }

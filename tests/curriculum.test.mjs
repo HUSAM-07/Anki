@@ -23,15 +23,23 @@ test("Eight courses have a progression of complete lessons and a final project",
     assert.equal(new URL(course.reading.url).protocol, "https:");
     assert.ok(course.reading.title);
     const lessons = seeds.filter((c) => c.domain === course.domain);
-    assert.equal(lessons.length, 24);
-    assert.equal(new Set(course.modules.map((m) => m.name)).size, 6);
+    assert.equal(lessons.length, 72);
+    assert.equal(new Set(course.modules.map((m) => m.name)).size, 18);
     assert.deepEqual(
       course.modules.map((m) => m.level),
-      [1, 1, 2, 2, 3, 3],
+      Array.from({ length: 18 }, (_, i) => 1 + Math.floor(i / 6)),
+    );
+    assert.deepEqual(
+      course.modules.flatMap((m, i) => (m.checkpoint ? [i + 1] : [])),
+      [6, 12],
     );
     for (const unit of course.modules) {
       assert.ok(unit.goal.trim());
       assert.equal(unit.cards.length, 4);
+      if (unit.checkpoint) {
+        for (const key of ["title", "problem", "solution"])
+          assert.ok(unit.checkpoint[key].trim(), course.domain + " " + key);
+      }
     }
     assert.ok(lessons.at(-1).title.startsWith("Project · "));
     lessons.forEach((lesson, i) => {
@@ -70,6 +78,8 @@ test("Review dates, custom cards and priority survive curriculum updates without
   };
   const custom = { ...saved, id: "personal", title: "My own title" };
   const restored = mergeLibrary([saved, custom]);
+  const synced = mergeLibrary([custom], [[saved.id, saved.schedule]]);
+  assert.deepEqual(synced, restored);
   assert.equal(restored.length, seeds.length + 1);
   assert.deepEqual(
     restored.find((c) => c.id === saved.id),
