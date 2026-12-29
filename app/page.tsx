@@ -668,7 +668,7 @@ function App() {
                       <span className="underlined">
                         {available.length} {available.length === 1 ? "card" : "cards"}
                       </span>{" "}
-                      to review.
+                      to&nbsp;review.
                     </>
                   ) : (
                     "You’re all caught up."

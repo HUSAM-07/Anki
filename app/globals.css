@@ -864,8 +864,11 @@ kbd {
   .top-actions .secondary {
     min-height: 40px;
   }
+  .today {
+    container-type: inline-size;
+  }
   .today h1 {
-    font-size: clamp(27px, 7.25vw, 41px);
+    font-size: clamp(21px, 8cqw, 41px);
     line-height: 1.22;
   }
   .review-actions {
@@ -1030,9 +1033,6 @@ kbd {
   }
   .top-actions .icon-btn {
     width: 36px;
-  }
-  .today h1 {
-    font-size: clamp(22px, 6.9vw, 25px);
   }
   .subjects {
     font-size: 24px;
