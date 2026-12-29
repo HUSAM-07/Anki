@@ -6,13 +6,15 @@ The sections below describe the original Sites starter and local development. Pr
 
 ## Learning paths
 
-Choose **Start learning** on Today for a mixture of subjects, or open a subject and choose **Start learning** there to stay in that course. Each of the eight subjects has 72 lessons across 18 modules. The Foundation, Intermediate and Advanced stages each contain six modules. **Course outline** lists the learning goals, review counts and a further reading link. Select a module to jump to its lessons.
+Choose **Start learning** on Today for a mixture of subjects, or open a subject and choose **Start learning** there to stay in that course. Each of the eight subjects has 72 lessons across 18 modules. Use the Foundation, Intermediate and Advanced tabs under **Course outline** to browse six modules at a time. Expand a module to see its goal and lessons.
+
+Press **⌘K** on Mac or **Ctrl+K** on Windows and Linux to search across subjects. Use the arrow keys and Enter to open a lesson, or choose **View all** for the full results. In Library, **Personal** shows your own cards. **Due** includes scheduled reviews that are ready and cards you have prioritised.
 
 After lessons 24 and 48, try the optional checkpoint and open its worked solution to check your reasoning. You can also reach both checkpoints from the outline. Each subject ends with an applied project. Reading ahead and working on checkpoints leave the review schedule unchanged.
 
 Use the sun or moon beside the search button to choose **System**, **Light** or **Dark**. The same control is on the sign-in page. System follows the device by default. The browser remembers a manual selection when local storage is available.
 
-The first encounter teaches the idea with an example. **Try from memory** hides the lesson. Explain the answer, reveal it, work through the exercise and rate your recall. The next scheduled review begins with the question. Up to ten ordinary new cards are introduced each day across all subjects. Due reviews and manually prioritized cards remain available.
+The first encounter teaches the idea with an example. **Try from memory** hides the lesson. Type your explanation to compare it with the answer when you reveal it, then work through the exercise and rate your recall. These optional notes are cleared when you move on. The next scheduled review begins with the question. Up to ten ordinary new cards are introduced each day across all subjects. Due reviews and manually prioritized cards remain available.
 
 [The curriculum](lib/curriculum.json) defines the order within each subject. Mixed sessions interleave new lessons while respecting prerequisite links across courses. Subject sessions allow direct study with expandable background notes for unseen prerequisites. Keep lesson IDs stable when editing the curriculum. Existing schedules attach to these IDs, while personal cards retain their own content.
 

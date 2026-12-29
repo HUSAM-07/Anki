@@ -14,18 +14,28 @@ import {
   Command,
   Download,
   Flag,
-  ListFilter,
   Plus,
   Search,
-  Sparkles,
-  X,
+  Layers3,
   LogOut,
 } from "lucide-react";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { toast } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Textarea } from "@/components/ui/textarea";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { Kbd } from "@/components/ui/kbd";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+import { Library, Priority, Checkpoint, SubjectIndex, dateLabel } from "./course-library";
+import { AppearanceMenu, Hint, QuickSearch } from "./study-controls";
+import { ConceptEditor } from "./concept-editor";
+import { CardDrawing } from "./doodles";
 import { SubjectDrawing } from "./doodles";
 import {
   domains,
-  paths,
   stepById,
   stages,
   mergeLibrary,
@@ -64,12 +74,6 @@ const day = (n: number) =>
     day: "2-digit",
     timeZone: "Asia/Dubai",
   });
-const dateLabel = (n: number) =>
-  !n
-    ? "New"
-    : n <= Date.now()
-      ? "Due now"
-      : new Date(n).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 function Diagram({ type }: { type?: string }) {
   if (!type) return null;
   const flow: Record<string, string[]> = {
@@ -185,31 +189,6 @@ function Diagram({ type }: { type?: string }) {
     );
   return null;
 }
-const checkpoints = new Map(
-  paths.flatMap(({ modules }) =>
-    modules.flatMap(({ cards, checkpoint, level }) =>
-      checkpoint ? [[cards[cards.length - 1].id, { ...checkpoint, stage: stages[level - 1] }] as const] : [],
-    ),
-  ),
-);
-
-function Checkpoint({ id }: { id: string }) {
-  const check = checkpoints.get(id);
-  if (!check) return null;
-  return (
-    <details className="checkpoint">
-      <summary>
-        {check.stage} checkpoint · {check.title}
-      </summary>
-      <p>{check.problem}</p>
-      <details>
-        <summary>Worked solution</summary>
-        <div className="solution">{check.solution}</div>
-      </details>
-    </details>
-  );
-}
-
 function Lesson({ item, exercise = true }: { item: Item; exercise?: boolean }) {
   const [solution, setSolution] = useState(false);
   return (
@@ -234,11 +213,18 @@ function Lesson({ item, exercise = true }: { item: Item; exercise?: boolean }) {
             <h3>Learn by doing</h3>
           </div>
           <p>{item.exercise}</p>
-          <button className="text-button" onClick={() => setSolution(!solution)}>
+          <button
+            className="text-button"
+            aria-expanded={solution}
+            aria-controls={"solution-" + item.id}
+            onClick={() => setSolution(!solution)}
+          >
             {solution ? "Hide solution" : "Reveal solution"}{" "}
             <ChevronDown size={14} className={solution ? "rotate" : ""} />
           </button>
-          {solution && <div className="solution">{item.solution}</div>}
+          <div id={"solution-" + item.id} className="solution" hidden={!solution}>
+            {item.solution}
+          </div>
         </section>
       )}
       {exercise && <Checkpoint id={item.id} />}
@@ -257,31 +243,22 @@ function App() {
     [revealed, setRevealed] = useState(false),
     [busy, setBusy] = useState(false),
     [addOpen, setAddOpen] = useState(false),
-    [toast, setToast] = useState(""),
+    [tab, setTab] = useState("create"),
+    [searchOpen, setSearchOpen] = useState(false),
+    [focusId, setFocusId] = useState<string>(),
+    [syncError, setSyncError] = useState(""),
     [sessionCount, setSessionCount] = useState(0),
     [sessionTotal, setSessionTotal] = useState(0),
     [sessionScope, setSessionScope] = useState("All subjects"),
     [note, setNote] = useState(""),
     [now, setNow] = useState(() => Date.now()),
     [revision, setRevision] = useState(0);
-  const [importMode, setImportMode] = useState(false),
-    [raw, setRaw] = useState(""),
-    [form, setForm] = useState({
-      title: "",
-      domain: "AI & ML",
-      module: "Foundations",
-      level: 1,
-      question: "",
-      answer: "",
-      explanation: "",
-      example: "",
-      exercise: "",
-      solution: "",
-    }),
-    [formError, setFormError] = useState("");
-  const [draftError, setDraftError] = useState(""),
-    [topic, setTopic] = useState(""),
-    [generating, setGenerating] = useState(false);
+  const [searchOpener, setSearchOpener] = useState<HTMLElement | null>(null);
+  function showSearch() {
+    setSearchOpener(document.activeElement as HTMLElement);
+    setSearchOpen(true);
+  }
+  const ready = mode === "cloud" || mode === "local";
   const mutationLock = useRef(false);
   useEffect(() => {
     let alive = true;
@@ -329,11 +306,6 @@ function App() {
     const t = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(t);
   }, []);
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(""), 3500);
-    return () => clearTimeout(t);
-  }, [toast]);
   const items = data.items,
     history = data.history,
     todayHistory = history.filter((h) => day(h.at) === day(now));
@@ -348,11 +320,6 @@ function App() {
   const reviewDue = allDue.filter((c) => c.schedule.reps > 0);
   const available = sessionCards(allDue, newDone);
   const subjectQueue = sessionCards(allDue, newDone, domain);
-  const path = paths.find((p) => p.domain === domain);
-  const lessons = items.filter((c) => c.domain === domain && stepById.has(c.id));
-  const reviewed = new Set(lessons.filter((c) => c.schedule.reps > 0).map((c) => c.id));
-  const studied = reviewed.size;
-  const showPath = path && !query && filter === "All concepts";
   const current = items.find((c) => c.id === selected);
   const step = current && stepById.get(current.id);
   const nextLesson =
@@ -361,7 +328,6 @@ function App() {
       : undefined;
   const returnView = sessionScope === "All subjects" ? "today" : "library";
   const known = items.filter((c) => c.schedule.reps > 0).length;
-  const marked = items.filter((c) => c.schedule.marked).length;
   const dateText = new Date(now).toLocaleDateString("en-GB", {
     weekday: "long",
     day: "numeric",
@@ -369,45 +335,33 @@ function App() {
     timeZone: "Asia/Dubai",
   });
   const subjects = Array.from(new Set([...domains.map((x) => x.name), ...items.map((x) => x.domain)]));
-  const visible =
-    view !== "library"
-      ? []
-      : items.filter(
-          (c) =>
-            (domain === "All subjects" || c.domain === domain) &&
-            (!query ||
-              [c.title, c.question, c.module, c.domain, c.explanation]
-                .join(" ")
-                .toLowerCase()
-                .includes(query.toLowerCase())) &&
-            (filter === "All concepts" ||
-              (filter === "Marked" && c.schedule.marked) ||
-              (filter === "Due" && c.schedule.due <= now) ||
-              (filter === "Unseen" && !c.schedule.reps) ||
-              (filter === "Reviewed" && c.schedule.reps > 0)),
-        );
-  const groups = new Map<string, Item[]>();
-  for (const item of visible) {
-    const key = JSON.stringify([item.domain, item.module]);
-    const group = groups.get(key);
-    if (group) group.push(item);
-    else groups.set(key, [item]);
-  }
   useEffect(() => {
+    if (view === "library" && focusId) {
+      const button = document.getElementById("lesson-" + focusId);
+      if (button) {
+        button.focus({ preventScroll: true });
+        button.scrollIntoView({ block: "center" });
+        return;
+      }
+    }
     window.scrollTo(0, 0);
-  }, [view, selected, reading]);
+  }, [view, selected, reading, focusId]);
   const setNav = (v: View) => {
     setView(v);
     setRevealed(false);
     setNote("");
   };
   function navigateDomain(d: string) {
+    setFocusId(undefined);
     setDomain(d);
+    setSearchOpen(false);
     setFilter("All concepts");
     setQuery("");
     setNav("library");
   }
   function openConcept(c: Item) {
+    setSearchOpen(false);
+    setFocusId(c.id);
     setSelected(c.id);
     setRevealed(false);
     setNav("detail");
@@ -484,10 +438,11 @@ function App() {
             };
       const changed = items.map((c) => (c.id === current.id ? result.item : c));
       setData({ items: changed, history: [result.review, ...history] });
-      setToast("Next review: " + formatInterval(current.schedule, r));
+      setSyncError("");
+      toast.success("Next review in " + formatInterval(current.schedule, r));
       next(changed, current.id);
     } catch (e) {
-      setToast(e instanceof Error ? e.message : "Error saving review");
+      setSyncError(e instanceof Error ? e.message : "Error saving review");
     } finally {
       mutationLock.current = false;
       setBusy(false);
@@ -513,9 +468,10 @@ function App() {
               },
             };
       setData((d) => ({ ...d, items: d.items.map((i) => (i.id === item.id ? result.item : i)) }));
-      setToast(flag ? "Priority marked — moved into your review queue" : "Priority cleared");
+      setSyncError("");
+      toast.success(flag ? "Moved to the front of your queue" : "Priority cleared");
     } catch {
-      setToast("Could not save priority");
+      setSyncError("Could not save priority. Try again.");
     } finally {
       mutationLock.current = false;
       setBusy(false);
@@ -523,6 +479,22 @@ function App() {
   }
   const onReviewKey = useEffectEvent((e: KeyboardEvent) => {
     if (
+      e.defaultPrevented ||
+      e.isComposing ||
+      e.repeat ||
+      (e.target as HTMLElement)?.closest("[role=menu],[role=listbox],[role=dialog],[role=alertdialog]")
+    )
+      return;
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !addOpen) {
+      e.preventDefault();
+      if (!searchOpen) showSearch();
+      return;
+    }
+    if (
+      searchOpen ||
+      e.ctrlKey ||
+      e.altKey ||
+      e.metaKey ||
       view !== "review" ||
       addOpen ||
       ["INPUT", "TEXTAREA", "SELECT"].includes((e.target as HTMLElement)?.tagName) ||
@@ -547,37 +519,22 @@ function App() {
     window.addEventListener("keydown", onReviewKey);
     return () => window.removeEventListener("keydown", onReviewKey);
   }, []);
-  async function generate() {
-    if (!topic.trim() || mutationLock.current) return;
-    if (
-      Object.entries(form).some(([k, v]) => !["domain", "module", "level"].includes(k) && v) &&
-      !window.confirm("Replace the current unsaved card with a new draft?")
-    )
-      return;
-    setFormError("");
-    setDraftError("");
+  async function generate(topic: string) {
+    if (mutationLock.current) throw Error("Please wait for the current save to finish.");
     mutationLock.current = true;
-    setGenerating(true);
     setBusy(true);
     try {
-      const { draft } = await api({ action: "generate", topic });
-      setForm(draft);
-      setToast("Draft ready. Check the answer and solution before saving.");
-    } catch (e) {
-      setDraftError(e instanceof Error ? e.message : "Unable to generate a draft.");
+      return (await api({ action: "generate", topic })).draft;
     } finally {
       mutationLock.current = false;
-      setGenerating(false);
       setBusy(false);
     }
   }
-  async function add() {
-    if (mutationLock.current || mode === "loading" || mode === "error") return;
-    setFormError("");
+  async function add(draft: unknown) {
+    if (mutationLock.current || !ready) throw Error("Please wait for the library to sync.");
     mutationLock.current = true;
     setBusy(true);
     try {
-      const draft = importMode ? JSON.parse(raw) : [form];
       const list = Array.isArray(draft) ? draft : [draft];
       if (list.length < 1 || list.length > 40) throw Error("Add between 1 and 40 concepts.");
       list.forEach(validateConcept);
@@ -587,23 +544,10 @@ function App() {
           : { items: list.map(validateConcept).map((c) => ({ ...c, schedule: newSchedule() })) };
       setData((d) => ({ ...d, items: [...d.items, ...result.items] }));
       setAddOpen(false);
-      setRaw("");
-      setDraftError("");
-      setTopic("");
-      setForm({
-        ...form,
-        title: "",
-        question: "",
-        answer: "",
-        explanation: "",
-        example: "",
-        exercise: "",
-        solution: "",
-      });
       navigateDomain(result.items[0].domain);
-      setToast(result.items.length + " concept" + (result.items.length === 1 ? "" : "s") + " added.");
-    } catch (e) {
-      setFormError(e instanceof Error ? e.message : "Invalid input");
+      setFilter("Personal");
+      if (result.items.some((c) => c.domain !== result.items[0].domain)) setDomain("All subjects");
+      toast.success(result.items.length + " concept" + (result.items.length === 1 ? "" : "s") + " added.");
     } finally {
       mutationLock.current = false;
       setBusy(false);
@@ -622,8 +566,8 @@ function App() {
   function copyPrompt() {
     navigator.clipboard
       .writeText(prompt)
-      .then(() => setToast("Prompt copied. Ask ChatGPT, then import the JSON."))
-      .catch(() => setToast("Clipboard unavailable. Use the prompt in the import panel."));
+      .then(() => toast.success("Prompt copied. Ask ChatGPT, then import the JSON."))
+      .catch(() => toast.error("Unable to copy. Check your clipboard permissions."));
   }
   const last7 = Array.from({ length: 7 }, (_, i) => {
     const t = now - (6 - i) * 86400000;
@@ -652,944 +596,630 @@ function App() {
           : "Sync unavailable";
   const activeTab = view === "detail" ? "library" : view === "review" ? "today" : view;
   return (
-    <div className="shell">
-      <header className="topbar">
-        <button className="brand" aria-label="Anki home" onClick={() => setNav("today")}>
-          <span className="book-mark" aria-hidden="true" />
-          Anki
-        </button>
-        <nav aria-label="Main">
-          {NAV.map(({ id, name }) => (
-            <button
-              key={id}
-              aria-current={activeTab === id ? "page" : undefined}
-              onClick={() => (id === "library" ? navigateDomain("All subjects") : setNav(id))}
+    <TooltipProvider delayDuration={400}>
+      <div className="shell">
+        <header className="topbar">
+          <button className="brand" aria-label="Anki home" onClick={() => setNav("today")}>
+            <span className="book-mark" aria-hidden="true" />
+            Anki
+          </button>
+          <nav aria-label="Main">
+            {NAV.map(({ id, name }) => (
+              <button
+                key={id}
+                aria-current={activeTab === id ? "page" : undefined}
+                onClick={() => (id === "library" ? navigateDomain("All subjects") : setNav(id))}
+              >
+                {name}
+              </button>
+            ))}
+          </nav>
+          <div className="top-actions">
+            <AppearanceMenu />
+            <Hint
+              label={
+                <>
+                  Search concepts <Kbd>⌘ K</Kbd> / <Kbd>Ctrl K</Kbd>
+                </>
+              }
             >
-              {name}
-            </button>
-          ))}
-        </nav>
-        <div className="top-actions">
-          <label className="appearance" title="Appearance">
-            <select
-              aria-label="Appearance"
-              data-appearance-picker=""
-              ref={(node) => {
-                if (node) node.value = document.documentElement.dataset.appearance || "system";
+              <Button
+                variant="ghost"
+                size="icon-lg"
+                aria-label="Search concepts"
+                aria-keyshortcuts="Meta+K Control+K"
+                onClick={showSearch}
+              >
+                <Search />
+              </Button>
+            </Hint>
+            <Button
+              variant="secondary"
+              aria-label="New concept"
+              onClick={() => {
+                setTab("create");
+                setAddOpen(true);
               }}
             >
-              <option value="system">System</option>
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
-            </select>
-          </label>
-          <button
-            className="icon-btn"
-            title="Search concepts"
-            aria-label="Search concepts"
-            onClick={() => {
-              navigateDomain("All subjects");
-              setTimeout(() => document.getElementById("library-search")?.focus(), 0);
-            }}
-          >
-            <Search size={20} />
-          </button>
-          <button
-            className="secondary"
-            aria-label="New concept"
-            onClick={() => {
-              setFormError("");
-              setImportMode(false);
-              setAddOpen(true);
-            }}
-          >
-            <Plus size={17} />
-            <span>New concept</span>
-          </button>
-        </div>
-      </header>
-      <main>
-        {mode === "error" && (
-          <div className="notice">
-            Cloud storage could not be reached. Reviews won’t be recorded until sync is restored.{" "}
-            <button onClick={() => setRevision((x) => x + 1)}>Retry</button>
+              <Plus data-icon="inline-start" />
+              <span>New concept</span>
+            </Button>
           </div>
-        )}
-        {mode === "local" && (
-          <div className="notice">
-            You are using a browser-local session.{" "}
-            <a href="/signin-with-chatgpt?return_to=/" target="_top">
-              Sign in
-            </a>{" "}
-            for cloud sync. Local reviews won’t automatically transfer.
-          </div>
-        )}
-        <div className={"content " + (view === "review" ? "review-content" : "")}>
-          {view === "today" && (
-            <>
-              <section className="today">
-                <p className="date-label">{dateText}</p>
-                <h1>
-                  Good to see you, Husam.
-                  <br />
-                  {mode === "loading" ? (
-                    "Finding your cards…"
-                  ) : mode === "error" ? (
-                    "Your library is offline."
-                  ) : available.length ? (
-                    <>
-                      You have{" "}
-                      <span className="underlined">
-                        {available.length} {available.length === 1 ? "card" : "cards"}
-                      </span>{" "}
-                      to&nbsp;{reviewDue.length ? "review" : "study"}.
-                    </>
-                  ) : (
-                    "You’re all caught up."
-                  )}
-                </h1>
-                <div className="review-actions">
-                  <button
-                    className="primary"
-                    disabled={mode === "loading" || mode === "error"}
-                    onClick={() => (available.length ? start() : navigateDomain("All subjects"))}
-                  >
-                    {available.length
-                      ? reviewDue.length
-                        ? "Start review"
-                        : "Start learning"
-                      : "Explore library"}{" "}
-                    <ArrowRight size={22} />
-                  </button>
-                  {(mode === "local" || mode === "cloud") && (
-                    <span>
-                      {[
-                        reviewDue.length > 0 && reviewDue.length + " due",
-                        available.length > reviewDue.length && available.length - reviewDue.length + " new",
-                        available.length > 0 && "about " + Math.ceil(available.length * 1.5) + " min",
-                        todayHistory.length > 0 && todayHistory.length + " reviewed today",
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                  )}
-                </div>
-              </section>
-              <section className="explore" aria-labelledby="subject-heading">
-                <h2 id="subject-heading">Explore by subject</h2>
-                <div className="subjects">
-                  {subjects.map((s) => (
-                    <button key={s} onClick={() => navigateDomain(s)}>
-                      <span>{s}</span>
-                      <SubjectDrawing name={s} />
-                    </button>
-                  ))}
-                </div>
-              </section>
-            </>
+        </header>
+        <main>
+          {mode === "error" && (
+            <Alert variant="destructive">
+              <AlertDescription>
+                Cloud storage could not be reached. Reviews won’t be recorded until sync is restored.
+                <Button variant="outline" onClick={() => setRevision((x) => x + 1)}>
+                  Retry
+                </Button>
+              </AlertDescription>
+            </Alert>
           )}
-          {view === "library" && (
-            <>
-              <div className="page-heading">
-                <div>
-                  <h1>{path ? path.domain : "Library"}</h1>
-                </div>
-                <button
-                  className="secondary"
-                  onClick={() => {
-                    setFormError("");
-                    setImportMode(true);
-                    setAddOpen(true);
-                  }}
-                >
-                  <Download size={16} /> Import concepts
-                </button>
-              </div>
-              <div className="library-toolbar">
-                <label className="search-field">
-                  <Search size={19} />
-                  <input
-                    id="library-search"
-                    aria-label="Search library"
-                    placeholder="Search concepts or topics…"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                  />
-                </label>
-                <select
-                  className="subject-picker"
-                  aria-label="Subject"
-                  value={domain}
-                  onChange={(e) => setDomain(e.target.value)}
-                >
-                  {["All subjects", ...subjects].map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
-                <label className="select-wrap">
-                  <ListFilter size={16} />
-                  <select
-                    aria-label="Filter by review status"
-                    value={filter}
-                    onChange={(e) => setFilter(e.target.value)}
-                  >
-                    {["All concepts", "Marked", "Due", "Unseen", "Reviewed"].map((s) => (
-                      <option value={s} key={s}>
-                        {s === "Marked" ? "Marked (" + marked + ")" : s}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              {showPath && path && (
-                <section className="course" aria-label="Learning path">
-                  <div className="course-summary">
-                    <div>
-                      <p className="eyebrow">
-                        {studied} of {lessons.length} lessons reviewed
-                      </p>
-                      <h2>
-                        {subjectQueue.length
-                          ? subjectQueue[0].title
-                          : studied < lessons.length
-                            ? "Today’s new cards are done."
-                            : "You’re up to date."}
-                      </h2>
-                    </div>
-                    {subjectQueue.length > 0 && (
-                      <button
-                        className="primary"
-                        disabled={mode === "loading" || mode === "error"}
-                        onClick={() => start(domain)}
-                      >
-                        {subjectQueue[0].schedule.reps
-                          ? "Review due"
-                          : studied
-                            ? "Continue learning"
-                            : "Start learning"}
-                        <ArrowRight size={18} />
-                      </button>
+          {mode === "local" && (
+            <Alert>
+              <AlertDescription>
+                <p>
+                  You are using a browser-local session.{" "}
+                  <a href="/signin-with-chatgpt?return_to=/" target="_top">
+                    Sign in
+                  </a>{" "}
+                  for cloud sync. Local reviews won’t automatically transfer.
+                </p>
+              </AlertDescription>
+            </Alert>
+          )}
+          {syncError && (
+            <Alert variant="destructive">
+              <AlertDescription>
+                {syncError}
+                <Button variant="outline" onClick={() => setSyncError("")}>
+                  Dismiss
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
+          <div className={cn("content", view === "review" && "review-content")}>
+            {view === "today" && (
+              <>
+                <section className="today">
+                  <CardDrawing />
+                  <p className="date-label">{dateText}</p>
+                  <h1>
+                    Good to see you, Husam.
+                    <br />
+                    {mode === "loading" ? (
+                      "Finding your cards…"
+                    ) : mode === "error" ? (
+                      "Your library is offline."
+                    ) : available.length ? (
+                      <>
+                        You have{" "}
+                        <span className="underlined">
+                          {available.length} {available.length === 1 ? "card" : "cards"}
+                        </span>{" "}
+                        to&nbsp;{reviewDue.length ? "review" : "study"}.
+                      </>
+                    ) : (
+                      "You’re all caught up."
+                    )}
+                  </h1>
+                  <div className="review-actions">
+                    <Button
+                      size="lg"
+                      disabled={!ready}
+                      onClick={() => (available.length ? start() : navigateDomain("All subjects"))}
+                    >
+                      {available.length
+                        ? reviewDue.length
+                          ? "Start review"
+                          : "Start learning"
+                        : "Explore library"}{" "}
+                      <ArrowRight data-icon="inline-end" />
+                    </Button>
+                    {(mode === "local" || mode === "cloud") && (
+                      <span>
+                        {[
+                          reviewDue.length > 0 && reviewDue.length + " due",
+                          available.length > reviewDue.length && available.length - reviewDue.length + " new",
+                          available.length > 0 && "about " + Math.ceil(available.length * 1.5) + " min",
+                          todayHistory.length > 0 && todayHistory.length + " reviewed today",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
                     )}
                   </div>
-                  <details key={domain}>
-                    <summary>Course outline · {path.modules.length} modules</summary>
-                    <ol>
-                      {path.modules.map((m, i) => (
-                        <li key={m.name}>
-                          <button
-                            onClick={() => {
-                              const target = document.getElementById("unit-" + m.cards[0].id);
-                              target?.focus({ preventScroll: true });
-                              target?.scrollIntoView();
-                            }}
-                          >
-                            <span>
-                              {i + 1}. {m.name}
-                            </span>
-                            <small>
-                              {stages[m.level - 1]} · {m.cards.filter((c) => reviewed.has(c.id)).length} of{" "}
-                              {m.cards.length} reviewed
-                            </small>
-                          </button>
-                          <p>{m.goal}</p>
-                          {m.checkpoint && <Checkpoint id={m.cards[m.cards.length - 1].id} />}
-                        </li>
-                      ))}
-                    </ol>
-                    <a className="text-button" href={path.reading.url} target="_blank" rel="noreferrer">
-                      {path.reading.title} <ArrowUpRight size={15} />
-                    </a>
-                  </details>
                 </section>
-              )}
-              {!showPath && (
-                <div className="library-summary">
-                  <span>
-                    {visible.length} {visible.length === 1 ? "concept" : "concepts"}{" "}
-                    {domain !== "All subjects" ? "in " + domain : "across your subjects"}
-                  </span>
-                  <button
-                    className="text-button"
-                    onClick={() => start(domain)}
-                    disabled={!subjectQueue.length || mode === "loading" || mode === "error"}
-                  >
-                    {domain === "All subjects" ? "Study all subjects" : "Study subject"}{" "}
-                    <ChevronRight size={15} />
-                  </button>
-                </div>
-              )}
-              {visible.length === 0 ? (
-                <div className="empty">
-                  <Search size={28} />
-                  <h3>No matching concepts</h3>
-                  <p>Try another search or filter, or add a concept.</p>
-                </div>
-              ) : (
-                Array.from(groups, ([k, list]) => {
-                  const course = paths.find((p) => p.domain === list[0].domain);
-                  const unit = course?.modules.findIndex((m) => m.name === list[0].module) ?? -1;
-                  return (
-                    <section key={k} id={"unit-" + list[0].id} tabIndex={-1} className="module">
-                      <div className="module-heading">
-                        <SubjectDrawing name={list[0].domain} />
-                        <div>
-                          <h2>{list[0].module}</h2>
-                          <span>
-                            {unit >= 0 && (
-                              <>
-                                Module {unit + 1} · {stages[list[0].level - 1]} ·{" "}
-                              </>
-                            )}
-                            {domain === "All subjects" && <>{list[0].domain} · </>}
-                            {showPath && unit >= 0 && course
-                              ? `${course.modules[unit].cards.filter((c) => reviewed.has(c.id)).length} of ${course.modules[unit].cards.length} reviewed`
-                              : `${list.length} ${list.length === 1 ? "concept" : "concepts"}`}
-                          </span>
-                        </div>
-                      </div>
-                      {list.map((c) => (
-                        <div className="concept-row" key={c.id}>
-                          <button className="concept-main" onClick={() => openConcept(c)}>
-                            <div>
-                              <strong>{c.title}</strong>
-                              <small>{c.question}</small>
-                            </div>
-                            <span className="level-tag">
-                              {stepById.has(c.id) ? "Lesson " + stepById.get(c.id) : stages[c.level - 1]}
-                            </span>
-                            <span className={"due-tag " + (c.schedule.due <= now ? "due" : "")}>
-                              {dateLabel(c.schedule.due)}
-                            </span>
-                          </button>
-                          <button
-                            className={"icon-btn mark " + (c.schedule.marked ? "marked" : "")}
-                            aria-label={(c.schedule.marked ? "Unmark " : "Prioritize ") + c.title}
-                            onClick={() => mark(c)}
-                          >
-                            <Flag size={17} fill={c.schedule.marked ? "currentColor" : "none"} />
-                          </button>
-                          <button
-                            className="icon-btn"
-                            aria-label={"Open " + c.title}
-                            onClick={() => openConcept(c)}
-                          >
-                            <ChevronRight size={19} />
-                          </button>
-                        </div>
-                      ))}
-                    </section>
-                  );
-                })
-              )}
-            </>
-          )}
-          {view === "detail" && current && (
-            <>
-              <button className="back" onClick={() => setNav("library")}>
-                <ChevronLeft size={17} /> Back to library
-              </button>
-              <div className="detail-heading">
-                <div>
-                  <div className="eyebrow">
-                    {current.domain} / {current.module}
-                    {step && " · Lesson " + step}
+                <section className="explore" aria-labelledby="subject-heading">
+                  <div className="section-title">
+                    <h2 id="subject-heading">Explore by subject</h2>
+                    <Button variant="ghost" size="sm" onClick={() => navigateDomain("All subjects")}>
+                      <Layers3 data-icon="inline-start" /> Browse all <ArrowRight data-icon="inline-end" />
+                    </Button>
                   </div>
-                  <h1>{current.title}</h1>
-                  <p>{current.question}</p>
-                </div>
-                <div className="detail-actions">
-                  <button
-                    className={"secondary " + (current.schedule.marked ? "is-marked" : "")}
-                    onClick={() => mark(current)}
-                  >
-                    <Flag size={17} />
-                    {current.schedule.marked ? "Marked" : "Prioritize"}
-                  </button>
-                  <button className="primary" onClick={() => start(current.domain, current.id)}>
-                    Recall now
-                  </button>
-                </div>
-              </div>
-              <div className="detail-grid">
-                <section className="detail-card">
-                  <Lesson key={current.id} item={current} />
-                  {nextLesson && (
-                    <button className="text-button next-lesson" onClick={() => openConcept(nextLesson)}>
-                      Next lesson · {nextLesson.title} <ArrowRight size={17} />
-                    </button>
-                  )}
+                  <SubjectIndex items={items} subjects={subjects} openSubject={navigateDomain} />
                 </section>
-                <aside className="detail-side">
-                  <h3>Review details</h3>
-                  <dl>
-                    <dt>Next review</dt>
-                    <dd>{dateLabel(current.schedule.due)}</dd>
-                    <dt>Attempts</dt>
-                    <dd>{current.schedule.reps}</dd>
-                    <dt>Recall interval</dt>
-                    <dd>
-                      {current.schedule.interval
-                        ? current.schedule.interval < 1 / 24
-                          ? Math.round(current.schedule.interval * 1440) + " minutes"
-                          : current.schedule.interval < 1
-                            ? Math.round(current.schedule.interval * 24) + " hours"
-                            : current.schedule.interval + " days"
-                        : "Not reviewed yet"}
-                    </dd>
-                    <dt>Difficulty</dt>
-                    <dd>
-                      {current.level === 1 ? "Foundation" : current.level === 2 ? "Intermediate" : "Advanced"}
-                    </dd>
-                  </dl>
-                  {current.prerequisites?.length ? (
-                    <>
-                      <h3>Prerequisites</h3>
-                      {current.prerequisites.map((id) => {
-                        const c = items.find((x) => x.id === id);
-                        return c ? (
-                          <button className="prereq" key={id} onClick={() => openConcept(c)}>
-                            {c.title}
-                            <ChevronRight size={15} />
-                          </button>
-                        ) : null;
-                      })}
-                    </>
-                  ) : null}
-                </aside>
-              </div>
-            </>
-          )}
-          {view === "review" && (
-            <>
-              <div className="review-top">
-                <button className="back" onClick={() => setNav(returnView)}>
-                  <ChevronLeft size={17} /> End session
+              </>
+            )}
+            {view === "library" && (
+              <Library
+                items={items}
+                subjects={subjects}
+                domain={domain}
+                query={query}
+                filter={filter}
+                setDomain={(name) => {
+                  setFocusId(undefined);
+                  setDomain(name);
+                }}
+                setQuery={setQuery}
+                setFilter={setFilter}
+                openSubject={navigateDomain}
+                openConcept={openConcept}
+                mark={mark}
+                now={now}
+                start={() => start(domain)}
+                next={subjectQueue[0]}
+                disabled={!ready || busy}
+                openImport={() => {
+                  setTab("import");
+                  setAddOpen(true);
+                }}
+                focusId={focusId}
+              />
+            )}
+            {view === "detail" && current && (
+              <>
+                <button className="back" onClick={() => setNav("library")}>
+                  <ChevronLeft size={17} /> Back to library
                 </button>
-                <span aria-live="polite">
-                  {sessionCount} of {sessionTotal} reviewed
-                </span>
-              </div>
-              <div className="session-progress">
-                <div
-                  style={{ width: Math.min(100, (sessionCount / Math.max(sessionTotal, 1)) * 100) + "%" }}
-                />
-              </div>
-              {current ? (
-                <section className="review-card">
-                  <div className="review-card-top">
+                <div className="detail-heading">
+                  <div>
                     <div className="eyebrow">
-                      <SubjectDrawing name={current.domain} />
-                      {current.domain} <span>/</span> {current.module}
+                      {current.domain} / {current.module}
+                      {step && " · Lesson " + step}
                     </div>
-                    <button
-                      className={"icon-btn mark " + (current.schedule.marked ? "marked" : "")}
-                      aria-label="Toggle priority"
-                      title="Toggle priority"
+                    <h1>{current.title}</h1>
+                    <p>{current.question}</p>
+                  </div>
+                  <div className="detail-actions">
+                    <Button
+                      variant="outline"
+                      aria-pressed={current.schedule.marked}
+                      disabled={busy || !ready}
                       onClick={() => mark(current)}
                     >
-                      <Flag size={19} fill={current.schedule.marked ? "currentColor" : "none"} />
-                    </button>
+                      <Flag
+                        data-icon="inline-start"
+                        fill={current.schedule.marked ? "currentColor" : "none"}
+                      />
+                      {current.schedule.marked ? "Marked" : "Prioritize"}
+                    </Button>
+                    <Button disabled={!ready || busy} onClick={() => start(current.domain, current.id)}>
+                      Recall now
+                    </Button>
                   </div>
-                  <div className="question">
-                    {step && (
-                      <p className="lesson-step">
-                        Lesson {step} · {stages[current.level - 1]}
-                      </p>
+                </div>
+                <div className="detail-grid">
+                  <section className="detail-card">
+                    <Lesson key={current.id} item={current} />
+                    {nextLesson && (
+                      <button className="text-button next-lesson" onClick={() => openConcept(nextLesson)}>
+                        Next lesson · {nextLesson.title} <ArrowRight size={17} />
+                      </button>
                     )}
-                    <h1>{current.question}</h1>
-                    {reading && (
-                      <div className="first-read">
-                        <Lesson item={current} key={current.id} exercise={false} />
-                        {current.prerequisites?.map((id) => {
-                          const prep = items.find((c) => c.id === id);
-                          return (
-                            prep &&
-                            !prep.schedule.reps && (
-                              <details key={id} className="background-reading">
-                                <summary>Background · {prep.title}</summary>
-                                <p>{prep.answer}</p>
-                                <p>{prep.example}</p>
-                              </details>
-                            )
-                          );
-                        })}
-                        <button className="primary" onClick={() => setReading(false)}>
-                          Try from memory <ArrowRight size={18} />
-                        </button>
-                      </div>
-                    )}
-                    {!reading && !revealed && (
+                  </section>
+                  <aside className="detail-side">
+                    <h3>Review details</h3>
+                    <dl>
+                      <dt>Next review</dt>
+                      <dd>{dateLabel(current.schedule.due)}</dd>
+                      <dt>Attempts</dt>
+                      <dd>{current.schedule.reps}</dd>
+                      <dt>Recall interval</dt>
+                      <dd>
+                        {current.schedule.interval
+                          ? current.schedule.interval < 1 / 24
+                            ? Math.round(current.schedule.interval * 1440) + " minutes"
+                            : current.schedule.interval < 1
+                              ? Math.round(current.schedule.interval * 24) + " hours"
+                              : current.schedule.interval + " days"
+                          : "Not reviewed yet"}
+                      </dd>
+                      <dt>Difficulty</dt>
+                      <dd>
+                        {current.level === 1
+                          ? "Foundation"
+                          : current.level === 2
+                            ? "Intermediate"
+                            : "Advanced"}
+                      </dd>
+                    </dl>
+                    {current.prerequisites?.length ? (
                       <>
-                        <textarea
-                          aria-label="Your recall notes (optional)"
-                          className="recall-notes"
-                          value={note}
-                          onChange={(e) => setNote(e.target.value)}
-                          placeholder="Explain it in your own words (optional)…"
-                        />
-                        <div className="reveal-row">
-                          <button className="primary reveal-button" onClick={() => setRevealed(true)}>
-                            Reveal answer
-                          </button>
-                          <span className="key-hint">
-                            <kbd>Space</kbd> to reveal
-                          </span>
+                        <h3>Prerequisites</h3>
+                        {current.prerequisites.map((id) => {
+                          const c = items.find((x) => x.id === id);
+                          return c ? (
+                            <button className="prereq" key={id} onClick={() => openConcept(c)}>
+                              {c.title}
+                              <ChevronRight size={15} />
+                            </button>
+                          ) : null;
+                        })}
+                      </>
+                    ) : null}
+                  </aside>
+                </div>
+              </>
+            )}
+            {view === "review" && (
+              <>
+                <div className="review-top">
+                  <button className="back" onClick={() => setNav(returnView)}>
+                    <ChevronLeft size={17} /> End session
+                  </button>
+                  <span aria-live="polite">
+                    {sessionCount} of {sessionTotal} reviewed
+                  </span>
+                </div>
+                <Progress
+                  className="session-progress"
+                  aria-label="Session progress"
+                  value={Math.min(100, (sessionCount / Math.max(sessionTotal, 1)) * 100)}
+                />
+                {current ? (
+                  <section className="review-card">
+                    <div className="review-card-top">
+                      <div className="eyebrow">
+                        <SubjectDrawing name={current.domain} />
+                        {current.domain} <span>/</span> {current.module}
+                      </div>
+                      <Priority card={current} mark={mark} disabled={!ready || busy} />
+                    </div>
+                    <div className="question">
+                      {step && (
+                        <p className="lesson-step">
+                          Lesson {step} · {stages[current.level - 1]}
+                        </p>
+                      )}
+                      <h1>{current.question}</h1>
+                      {reading && (
+                        <div className="first-read">
+                          <Lesson item={current} key={current.id} exercise={false} />
+                          {current.prerequisites?.map((id) => {
+                            const prep = items.find((c) => c.id === id);
+                            return (
+                              prep &&
+                              !prep.schedule.reps && (
+                                <details key={id} className="background-reading">
+                                  <summary>Background · {prep.title}</summary>
+                                  <p>{prep.answer}</p>
+                                  <p>{prep.example}</p>
+                                </details>
+                              )
+                            );
+                          })}
+                          <Button size="lg" onClick={() => setReading(false)}>
+                            Try from memory <ArrowRight data-icon="inline-end" />
+                          </Button>
+                        </div>
+                      )}
+                      {!reading && !revealed && (
+                        <>
+                          <Textarea
+                            aria-label="Your recall notes (optional)"
+                            className="recall-notes"
+                            value={note}
+                            onChange={(e) => setNote(e.target.value)}
+                            placeholder="Explain it in your own words (optional)…"
+                          />
+                          <div className="reveal-row">
+                            <Button size="lg" onClick={() => setRevealed(true)}>
+                              Reveal answer
+                            </Button>
+                            <span className="key-hint">
+                              <Kbd>Space</Kbd> to reveal
+                            </span>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                    {revealed && (
+                      <>
+                        {note.trim() && (
+                          <section className="recall-comparison">
+                            <h2 className="eyebrow">Your answer</h2>
+                            <p>{note}</p>
+                          </section>
+                        )}
+                        <Lesson key={current.id} item={current} />
+                        <div className="rating-area">
+                          <h3>How well did you remember?</h3>
+                          <p>Be honest. The next review is based on your rating.</p>
+                          <div className="ratings">
+                            {RATING.map((r, i) => (
+                              <Button
+                                variant="outline"
+                                key={r.id}
+                                aria-keyshortcuts={String(i + 1)}
+                                disabled={busy || mode === "loading" || mode === "error"}
+                                onClick={() => rate(r.id)}
+                              >
+                                <strong>{r.name}</strong>
+                                <span>{formatInterval(current.schedule, r.id)}</span>
+                                <small>
+                                  <Kbd>{i + 1}</Kbd> {r.sub}
+                                </small>
+                              </Button>
+                            ))}
+                          </div>
                         </div>
                       </>
                     )}
+                  </section>
+                ) : (
+                  <section className="empty session-end">
+                    <div className="check-circle">
+                      <Check size={32} />
+                    </div>
+                    <h1>Session complete.</h1>
+                    <p>
+                      You reviewed {sessionCount} {sessionCount === 1 ? "concept" : "concepts"}. The next
+                      reviews are scheduled automatically.
+                    </p>
+                    <Button size="lg" onClick={() => setNav(returnView)}>
+                      {sessionScope === "All subjects" ? "Back to today" : "Back to library"}
+                    </Button>
+                    {sessionCards(allDue, newDone, sessionScope).length > 0 && (
+                      <button className="text-button" onClick={() => start(sessionScope)}>
+                        Start another session
+                      </button>
+                    )}
+                  </section>
+                )}
+              </>
+            )}
+            {view === "progress" && (
+              <>
+                <div className="page-heading">
+                  <div>
+                    <h1>Progress</h1>
                   </div>
-                  {revealed && (
-                    <>
-                      <Lesson key={current.id} item={current} />
-                      <div className="rating-area">
-                        <h3>How well did you remember?</h3>
-                        <p>Be honest. The next review is based on your rating.</p>
-                        <div className="ratings">
-                          {RATING.map((r, i) => (
-                            <button
-                              key={r.id}
-                              className={"rating " + r.id}
-                              disabled={busy || mode === "loading" || mode === "error"}
-                              onClick={() => rate(r.id)}
-                            >
-                              <strong>{r.name}</strong>
-                              <span>{formatInterval(current.schedule, r.id)}</span>
-                              <small>
-                                <kbd>{i + 1}</kbd> {r.sub}
-                              </small>
-                            </button>
-                          ))}
+                  <Button variant="outline" disabled={!ready} onClick={download}>
+                    <Download data-icon="inline-start" />
+                    Export backup
+                  </Button>
+                </div>
+                <div className="metrics">
+                  <div className="metric">
+                    <span className="metric-label">Total reviews</span>
+                    <strong>{history.length}</strong>
+                    <small>All recorded attempts</small>
+                  </div>
+                  <div className="metric">
+                    <span className="metric-label">Learning streak</span>
+                    <strong>
+                      {streak}
+                      <span> {streak === 1 ? "day" : "days"}</span>
+                    </strong>
+                    <small>Consecutive review days (Dubai)</small>
+                  </div>
+                  <div className="metric">
+                    <span className="metric-label">Concepts explored</span>
+                    <strong>
+                      {known}
+                      <span> / {items.length}</span>
+                    </strong>
+                    <small>At least one review</small>
+                  </div>
+                  <div className="metric">
+                    <span className="metric-label">Good / Easy recall</span>
+                    <strong>
+                      {history.length
+                        ? Math.round(
+                            (history.filter((r) => r.rating === "good" || r.rating === "easy").length /
+                              history.length) *
+                              100,
+                          )
+                        : 0}
+                      %
+                    </strong>
+                    <small>Based on your ratings</small>
+                  </div>
+                </div>
+                <div className="progress-grid">
+                  <section className="panel">
+                    <h2>Review activity</h2>
+                    <p>Last seven days</p>
+                    <div className="bar-chart">
+                      {last7.map((d, i) => (
+                        <div className="bar-column" key={i}>
+                          <strong>{d.count}</strong>
+                          <div className="bar-track">
+                            <div
+                              style={{
+                                height: (d.count / Math.max(1, ...last7.map((x) => x.count))) * 100 + "%",
+                              }}
+                            />
+                          </div>
+                          <small>{d.label}</small>
                         </div>
-                      </div>
-                    </>
-                  )}
-                </section>
-              ) : (
-                <section className="empty session-end">
-                  <div className="check-circle">
-                    <Check size={32} />
-                  </div>
-                  <h1>Session complete.</h1>
-                  <p>
-                    You reviewed {sessionCount} {sessionCount === 1 ? "concept" : "concepts"}. The next
-                    reviews are scheduled automatically.
-                  </p>
-                  <button className="primary" onClick={() => setNav(returnView)}>
-                    {sessionScope === "All subjects" ? "Back to today" : "Back to library"}
-                  </button>
-                  {sessionCards(allDue, newDone, sessionScope).length > 0 && (
-                    <button className="text-button" onClick={() => start(sessionScope)}>
-                      Start another session
-                    </button>
-                  )}
-                </section>
-              )}
-            </>
-          )}
-          {view === "progress" && (
-            <>
-              <div className="page-heading">
-                <div>
-                  <h1>Progress</h1>
-                </div>
-                <button className="secondary" onClick={download}>
-                  <Download size={16} /> Export backup
-                </button>
-              </div>
-              <div className="metrics">
-                <div className="metric">
-                  <span className="metric-label">Total reviews</span>
-                  <strong>{history.length}</strong>
-                  <small>All recorded attempts</small>
-                </div>
-                <div className="metric">
-                  <span className="metric-label">Learning streak</span>
-                  <strong>
-                    {streak}
-                    <span> {streak === 1 ? "day" : "days"}</span>
-                  </strong>
-                  <small>Consecutive review days (Dubai)</small>
-                </div>
-                <div className="metric">
-                  <span className="metric-label">Concepts explored</span>
-                  <strong>
-                    {known}
-                    <span> / {items.length}</span>
-                  </strong>
-                  <small>At least one review</small>
-                </div>
-                <div className="metric">
-                  <span className="metric-label">Good / Easy recall</span>
-                  <strong>
-                    {history.length
-                      ? Math.round(
-                          (history.filter((r) => r.rating === "good" || r.rating === "easy").length /
-                            history.length) *
-                            100,
-                        )
-                      : 0}
-                    %
-                  </strong>
-                  <small>Based on your ratings</small>
-                </div>
-              </div>
-              <div className="progress-grid">
-                <section className="panel">
-                  <h2>Review activity</h2>
-                  <p>Last seven days</p>
-                  <div className="bar-chart">
-                    {last7.map((d, i) => (
-                      <div className="bar-column" key={i}>
-                        <strong>{d.count}</strong>
-                        <div className="bar-track">
-                          <div
-                            style={{
-                              height:
-                                Math.max(2, (d.count / Math.max(1, ...last7.map((x) => x.count))) * 100) +
-                                "%",
-                            }}
+                      ))}
+                    </div>
+                  </section>
+                  <section className="panel">
+                    <h2>Understanding by subject</h2>
+                    <p>Concepts reviewed at least once</p>
+                    {subjects.map((s) => {
+                      const cards = items.filter((i) => i.domain === s),
+                        n = cards.filter((i) => i.schedule.reps > 0).length;
+                      return (
+                        <div className="progress-row" key={s}>
+                          <span>{s}</span>
+                          <Progress
+                            value={(100 * n) / Math.max(1, cards.length)}
+                            aria-label={s + " progress"}
                           />
+                          <small>
+                            {n}/{cards.length}
+                          </small>
                         </div>
-                        <small>{d.label}</small>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-                <section className="panel">
-                  <h2>Understanding by subject</h2>
-                  <p>Concepts reviewed at least once</p>
-                  {subjects.map((s) => {
-                    const cards = items.filter((i) => i.domain === s),
-                      n = cards.filter((i) => i.schedule.reps > 0).length;
-                    return (
-                      <div className="progress-row" key={s}>
-                        <span>{s}</span>
-                        <div className="subject-progress">
-                          <div style={{ width: (n / Math.max(1, cards.length)) * 100 + "%" }} />
-                        </div>
+                      );
+                    })}
+                  </section>
+                </div>
+                <section className="panel recent">
+                  <h2>Recent reviews</h2>
+                  {history.length === 0 ? (
+                    <p>No reviews yet. Start your first session.</p>
+                  ) : (
+                    history.slice(0, 12).map((h) => (
+                      <div className="history-row" key={h.id}>
+                        <span>{items.find((c) => c.id === h.cardId)?.title || h.cardId}</span>
+                        <Badge variant="secondary">{h.rating}</Badge>
                         <small>
-                          {n}/{cards.length}
+                          {new Date(h.at).toLocaleString("en-GB", {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                            timeZone: "Asia/Dubai",
+                          })}
                         </small>
                       </div>
-                    );
-                  })}
-                </section>
-              </div>
-              <section className="panel recent">
-                <h2>Recent reviews</h2>
-                {history.length === 0 ? (
-                  <p>No reviews yet. Start your first session.</p>
-                ) : (
-                  history.slice(0, 12).map((h) => (
-                    <div className="history-row" key={h.id}>
-                      <span>{items.find((c) => c.id === h.cardId)?.title || h.cardId}</span>
-                      <span className={"history-rating " + h.rating}>{h.rating}</span>
-                      <small>
-                        {new Date(h.at).toLocaleString("en-GB", {
-                          dateStyle: "medium",
-                          timeStyle: "short",
-                          timeZone: "Asia/Dubai",
-                        })}
-                      </small>
-                    </div>
-                  ))
-                )}
-              </section>
-            </>
-          )}
-          {view === "mission" && (
-            <>
-              <div className="page-heading">
-                <div>
-                  <div className="eyebrow">Learning mission</div>
-                  <h1>
-                    Understand how things work, <br />{" "}
-                    <span className="underlined">from first principles.</span>
-                  </h1>
-                </div>
-              </div>
-              <div className="mission-grid">
-                {[
-                  {
-                    I: Brain,
-                    title: "First principles",
-                    body: "Ask why it exists, what assumptions it needs, and what happens when those assumptions change. Explain it without jargon before moving deeper.",
-                  },
-                  {
-                    I: BookOpen,
-                    title: "Active recall",
-                    body: "Close your notes. Retrieve the explanation, formula, or implementation from memory before checking. Recognition isn't understanding.",
-                  },
-                  {
-                    I: Clock3,
-                    title: "Spaced repetition",
-                    body: "Revisit weak concepts sooner and strong concepts later. Rate each attempt honestly so the next review comes at the right time.",
-                  },
-                  {
-                    I: Code2,
-                    title: "Learn by doing",
-                    body: "Write the code, derive the equation, build the robot, solve a new problem, draw the system and test its assumptions.",
-                  },
-                ].map(({ I, title, body }) => (
-                  <section className="panel" key={title}>
-                    <I size={24} />
-                    <h2>{title}</h2>
-                    <p>{body}</p>
-                  </section>
-                ))}
-              </div>
-              <section className="panel">
-                <h2>The daily loop</h2>
-                <ol className="mission-list">
-                  <li>Review what’s due and recall before revealing.</li>
-                  <li>Study one foundational gap.</li>
-                  <li>Solve a problem or build a practical example.</li>
-                  <li>Prioritize difficult concepts and introduce new material.</li>
-                  <li>Connect the idea to another area of knowledge.</li>
-                </ol>
-                {process.env.NEXT_PUBLIC_NOTION_MISSION_URL && (
-                  <a
-                    className="text-button"
-                    target="_blank"
-                    rel="noreferrer"
-                    href={process.env.NEXT_PUBLIC_NOTION_MISSION_URL}
-                  >
-                    Open full mission in Notion <ArrowUpRight size={15} />
-                  </a>
-                )}
-              </section>
-              <section className="panel">
-                <h2>Ask for new content whenever you’re curious.</h2>
-                <p>
-                  Use New concept to draft a card with AI, check it and add it to your library. You can also
-                  copy the generation prompt, ask ChatGPT, then import its JSON into the app.
-                </p>
-                <button className="secondary" onClick={copyPrompt}>
-                  <Command size={16} /> Copy generation prompt
-                </button>
-              </section>
-            </>
-          )}
-        </div>
-      </main>
-      <footer className="account">
-        <span>
-          <span className={"sync-dot " + mode} />
-          {cloudLabel}
-        </span>
-        {mode === "cloud" && process.env.NODE_ENV === "production" && (
-          <a href="/password">Set or change password</a>
-        )}
-        {mode === "cloud" && (
-          <form
-            method="post"
-            action={process.env.NODE_ENV === "production" ? "/logout" : "/signout-with-chatgpt?return_to=/"}
-          >
-            <button type="submit">
-              <LogOut size={15} /> Sign out
-            </button>
-          </form>
-        )}
-      </footer>
-      {toast && (
-        <div className="toast" role="status">
-          <Check size={17} />
-          {toast}
-          <button className="icon-btn" aria-label="Dismiss notification" onClick={() => setToast("")}>
-            <X size={16} />
-          </button>
-        </div>
-      )}
-      <Dialog
-        open={addOpen}
-        onOpenChange={(open) => {
-          if (!busy) setAddOpen(open);
-        }}
-      >
-        <DialogContent className="modal" showCloseButton={false}>
-          <div className="modal-heading">
-            <div>
-              <DialogTitle>New concept</DialogTitle>
-              <DialogDescription>Write a card, draft one with AI, or import a batch.</DialogDescription>
-            </div>
-            <button
-              className="icon-btn"
-              aria-label="Close dialog"
-              disabled={busy}
-              onClick={() => setAddOpen(false)}
-            >
-              <X size={22} />
-            </button>
-          </div>
-          <div className="modal-tabs">
-            <button
-              aria-pressed={!importMode}
-              disabled={busy}
-              onClick={() => {
-                setImportMode(false);
-                setFormError("");
-              }}
-            >
-              Create concept
-            </button>
-            <button
-              aria-pressed={importMode}
-              disabled={busy}
-              onClick={() => {
-                setImportMode(true);
-                setFormError("");
-              }}
-            >
-              Import JSON
-            </button>
-          </div>
-          {importMode ? (
-            <>
-              <div className="import-help">
-                <Sparkles size={20} />
-                <div>
-                  <strong>Learn anything on demand</strong>
-                  <p>Ask ChatGPT using the prompt below, then paste its JSON output here.</p>
-                  <button className="text-button" onClick={copyPrompt}>
-                    Copy generation prompt
-                  </button>
-                </div>
-              </div>
-              <label>
-                JSON array
-                <textarea
-                  rows={12}
-                  placeholder={
-                    '[{"title":"…","domain":"Mathematics","module":"Foundations","question":"…","answer":"…","explanation":"…","example":"…","exercise":"…","solution":"…"}]'
-                  }
-                  value={raw}
-                  onChange={(e) => setRaw(e.target.value)}
-                />
-              </label>
-            </>
-          ) : (
-            <>
-              {mode === "cloud" && process.env.NODE_ENV === "production" && (
-                <form
-                  className="ai-draft"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    generate();
-                  }}
-                >
-                  <label htmlFor="topic">Draft with AI</label>
-                  <div>
-                    <input
-                      id="topic"
-                      value={topic}
-                      onChange={(e) => {
-                        setDraftError("");
-                        setTopic(e.target.value);
-                      }}
-                      disabled={busy}
-                      maxLength={200}
-                      placeholder="e.g. Why do gears multiply torque?"
-                    />
-                    <button className="secondary" disabled={busy || !topic.trim()}>
-                      <Sparkles size={16} />
-                      {generating ? "Drafting…" : "Generate"}
-                    </button>
-                  </div>
-                  <small>
-                    Only the topic goes to Cloudflare Workers AI. Check the draft before you save it.
-                  </small>
-                  {draftError && (
-                    <div className="form-error" role="alert">
-                      {draftError}
-                    </div>
+                    ))
                   )}
-                </form>
-              )}
-              <fieldset className="concept-fields" disabled={busy}>
-                <label>
-                  Concept title
-                  <input
-                    value={form.title}
-                    onChange={(e) => setForm({ ...form, title: e.target.value })}
-                    placeholder="e.g. Why does a gradient point uphill?"
-                  />
-                </label>
-                <div className="form-grid">
-                  <label>
-                    Subject
-                    <input
-                      list="subjects"
-                      value={form.domain}
-                      onChange={(e) => setForm({ ...form, domain: e.target.value })}
-                    />
-                    <datalist id="subjects">
-                      {subjects.map((s) => (
-                        <option key={s}>{s}</option>
-                      ))}
-                    </datalist>
-                  </label>
-                  <label>
-                    Layer / module
-                    <input
-                      value={form.module}
-                      onChange={(e) => setForm({ ...form, module: e.target.value })}
-                    />
-                  </label>
+                </section>
+              </>
+            )}
+            {view === "mission" && (
+              <>
+                <div className="page-heading">
+                  <div>
+                    <div className="eyebrow">Learning mission</div>
+                    <h1>
+                      Understand how things work, <br />{" "}
+                      <span className="underlined">from first principles.</span>
+                    </h1>
+                  </div>
                 </div>
-                <label>
-                  Difficulty
-                  <select
-                    value={form.level}
-                    onChange={(e) => setForm({ ...form, level: Number(e.target.value) })}
-                  >
-                    <option value={1}>Foundation</option>
-                    <option value={2}>Intermediate</option>
-                    <option value={3}>Advanced</option>
-                  </select>
-                </label>
-                {(
-                  [
-                    ["question", "Recall question", "What should I be able to explain?"],
-                    ["answer", "Core answer", "A precise, short answer."],
-                    ["explanation", "First-principles explanation", "Why and how does it work?"],
-                    ["example", "Real-world example", "Connect it to something concrete."],
-                    ["exercise", "Learn-by-doing exercise", "A problem, derivation, or coding challenge."],
-                    ["solution", "Exercise solution", "Explain the reasoning."],
-                  ] as const
-                ).map(([k, l, p]) => (
-                  <label key={k}>
-                    {l}
-                    <textarea
-                      rows={2}
-                      value={form[k]}
-                      placeholder={p}
-                      onChange={(e) => setForm({ ...form, [k]: e.target.value })}
-                    />
-                  </label>
-                ))}
-              </fieldset>
-            </>
-          )}
-          {formError && (
-            <div className="form-error" role="alert">
-              {formError}
-            </div>
-          )}
-          <div className="modal-footer">
-            <button className="secondary" disabled={busy} onClick={() => setAddOpen(false)}>
-              Cancel
-            </button>
-            <button
-              className="primary"
-              disabled={busy || mode === "loading" || mode === "error"}
-              onClick={add}
-            >
-              {generating ? "Drafting…" : busy ? "Saving…" : importMode ? "Import concepts" : "Add concept"}
-            </button>
+                <div className="mission-grid">
+                  {[
+                    {
+                      I: Brain,
+                      title: "First principles",
+                      body: "Ask why it exists, what assumptions it needs, and what happens when those assumptions change. Explain it without jargon before moving deeper.",
+                    },
+                    {
+                      I: BookOpen,
+                      title: "Active recall",
+                      body: "Close your notes. Retrieve the explanation, formula, or implementation from memory before checking. Recognition isn't understanding.",
+                    },
+                    {
+                      I: Clock3,
+                      title: "Spaced repetition",
+                      body: "Revisit weak concepts sooner and strong concepts later. Rate each attempt honestly so the next review comes at the right time.",
+                    },
+                    {
+                      I: Code2,
+                      title: "Learn by doing",
+                      body: "Write the code, derive the equation, build the robot, solve a new problem, draw the system and test its assumptions.",
+                    },
+                  ].map(({ I, title, body }) => (
+                    <section className="panel" key={title}>
+                      <I size={24} />
+                      <h2>{title}</h2>
+                      <p>{body}</p>
+                    </section>
+                  ))}
+                </div>
+                <section className="panel">
+                  <h2>The daily loop</h2>
+                  <ol className="mission-list">
+                    <li>Review what’s due and recall before revealing.</li>
+                    <li>Study one foundational gap.</li>
+                    <li>Solve a problem or build a practical example.</li>
+                    <li>Prioritize difficult concepts and introduce new material.</li>
+                    <li>Connect the idea to another area of knowledge.</li>
+                  </ol>
+                  {process.env.NEXT_PUBLIC_NOTION_MISSION_URL && (
+                    <a
+                      className="text-button"
+                      target="_blank"
+                      rel="noreferrer"
+                      href={process.env.NEXT_PUBLIC_NOTION_MISSION_URL}
+                    >
+                      Open full mission in Notion <ArrowUpRight size={15} />
+                    </a>
+                  )}
+                </section>
+                <section className="panel">
+                  <h2>Ask for new content whenever you’re curious.</h2>
+                  <p>
+                    Use New concept to draft a card with AI, check it and add it to your library. You can also
+                    copy the generation prompt, ask ChatGPT, then import its JSON into the app.
+                  </p>
+                  <Button variant="outline" onClick={copyPrompt}>
+                    <Command data-icon="inline-start" />
+                    Copy generation prompt
+                  </Button>
+                </section>
+              </>
+            )}
           </div>
-        </DialogContent>
-      </Dialog>
-    </div>
+        </main>
+        <footer className="account">
+          <span>
+            <span className={"sync-dot " + mode} />
+            {cloudLabel}
+          </span>
+          {mode === "cloud" && process.env.NODE_ENV === "production" && (
+            <a href="/password">Set or change password</a>
+          )}
+          {mode === "cloud" && (
+            <form
+              method="post"
+              action={process.env.NODE_ENV === "production" ? "/logout" : "/signout-with-chatgpt?return_to=/"}
+            >
+              <button type="submit">
+                <LogOut size={15} /> Sign out
+              </button>
+            </form>
+          )}
+        </footer>
+        <Toaster position="bottom-center" closeButton duration={3000} visibleToasts={2} />
+        {searchOpen && (
+          <QuickSearch
+            items={items}
+            subjects={subjects}
+            restoreTo={searchOpener}
+            close={() => setSearchOpen(false)}
+            openSubject={navigateDomain}
+            openLesson={(c) => {
+              navigateDomain(c.domain);
+              openConcept(c);
+            }}
+            showResults={(q) => {
+              navigateDomain("All subjects");
+              setQuery(q);
+            }}
+          />
+        )}
+        <ConceptEditor
+          open={addOpen}
+          tab={tab}
+          setTab={setTab}
+          close={() => setAddOpen(false)}
+          busy={busy}
+          subjects={subjects}
+          canSave={ready}
+          save={add}
+          copyPrompt={copyPrompt}
+          generate={mode === "cloud" && process.env.NODE_ENV === "production" ? generate : undefined}
+        />
+      </div>
+    </TooltipProvider>
   );
 }
 export default App;

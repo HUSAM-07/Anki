@@ -107,3 +107,58 @@ export function SubjectDrawing({ name }: { name: string }) {
     </svg>
   );
 }
+
+// A little deck of ruled index cards, with the orbit sketched in two passes.
+export function CardDrawing() {
+  return (
+    <svg
+      className="card-drawing"
+      aria-hidden="true"
+      viewBox="0 0 280 212"
+      fill="none"
+      stroke="var(--ink)"
+      strokeWidth="2.25"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <g transform="rotate(13 140 110)">
+        <path
+          d="M68 47Q153 45 232 47Q240 47 240 55L239 165Q239 171 232 171L68 172Q59 172 60 164L60 55Q60 47 68 47Z"
+          fill={wash}
+        />
+        <path d="M234 58L233 164L84 166" strokeWidth="1.1" />
+      </g>
+      <g transform="rotate(3 140 110)">
+        <path
+          d="M57 44L222 43Q230 43 230 51L229 162Q229 169 223 169Q151 167 58 170Q49 170 50 162L50 51Q50 44 57 44Z"
+          fill={paper}
+        />
+        <path d="M51 145Q152 141 229 145M51 155Q149 153 228 155" stroke={wash} strokeWidth="1.3" />
+      </g>
+      <g transform="rotate(-10 125 103)">
+        <path
+          d="M40 39Q129 41 208 39Q215 39 215 47L216 157Q216 165 208 165L42 164Q34 164 34 156L33 47Q33 39 40 39Z"
+          fill={paper}
+        />
+        <path d="M45 54l18 .2m-18 6h10M181 148l21-.2" strokeWidth="1.8" stroke="var(--muted)" />
+        <path
+          d="M87 82C103 60 141 86 156 109S164 145 144 133L148 128C182 102 175 75 147 84C125 93 111 129 98 126C78 120 79 89 87 82Z"
+          stroke="none"
+          fill={wash}
+          opacity=".7"
+        />
+        <g transform="translate(125 101)">
+          <ellipse rx="48" ry="16" transform="rotate(-17)" />
+          <ellipse rx="47" ry="16" transform="rotate(44)" />
+          <ellipse rx="46" ry="16" transform="rotate(104)" />
+          <circle r="5.5" fill={wash} />
+          <circle cx="-37" cy="-25" r="4" fill={paper} />
+          <circle cx="43" cy="-17" r="4" fill={paper} />
+        </g>
+        <path d="M48 143l6 5 10-12" stroke="var(--purple)" strokeWidth="3" />
+      </g>
+      <path d="M232 9q0 17-14 20 15 1 16 18 2-17 16-20-16-2-18-18Z" fill={wash} />
+      <path d="M257 45v13m-6-7h12M21 127l-13 5m17 7-9 10m4-33-11-1M51 28l-9-10m21 4-2-11M122 191q40 9 71 9" />
+    </svg>
+  );
+}

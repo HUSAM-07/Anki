@@ -80,3 +80,13 @@ test("Both sign-in screens permit the exact shared theme script", async () => {
     assert.ok(page.headers.get("content-security-policy").includes("script-src 'sha256-" + digest + "';"));
   }
 });
+
+test("Appearance menu and sign-in selector persist the same preference", () => {
+  const page = start();
+  page.events["anki:appearance"]({ detail: "light" });
+  assert.equal(page.saved(), "light");
+  assert.equal(page.dataset.theme, "light");
+  assert.equal(start({ saved: page.saved() }).picker.value, "light");
+  page.events["anki:appearance"]({ detail: "system" });
+  assert.equal(page.dataset.theme, "dark");
+});
